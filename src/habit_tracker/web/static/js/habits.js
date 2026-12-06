@@ -2,7 +2,7 @@
 // and the add sheet (POST /api/habits). load(panel, {add: true}) opens the add sheet
 // straight away (Today's empty state asks for it).
 //
-// The sheet is shared with editing (ticket 05):
+// Tapping a row opens its edit sheet (habit-edit.js, App.habits.edit). The sheet is shared with editing:
 //
 //   App.habits.openSheet({
 //     title: "Edit habit", submitLabel: "Save",
@@ -56,13 +56,16 @@
     else parts.push(el("p", {class: "habits-note"}, "Every Habit is Archived. Add a new one above."));
     if (habits.archived.length) {
       parts.push(el("h2", {class: "section-title"}, "Archived"));
-      parts.push(el("div", {class: "is-archived"}, list(habits.archived)));
+      parts.push(el("div", {class: "is-archived"}, list(habits.archived, true)));
     }
     return parts;
   }
 
-  function list(habits) {
-    return el("ul", {class: "habit-rows"}, habits.map((habit) => el("li", {}, row(habit))));
+  // Each row is a button that opens its edit sheet (habit-edit.js).
+  function list(habits, archived = false) {
+    return el("ul", {class: "habit-rows"}, habits.map((habit) => el("li", {},
+      el("button", {type: "button", class: "habit-row-button", "aria-label": `Edit ${habit.name}`,
+        onclick: () => App.habits.edit(habit, {archived})}, row(habit)))));
   }
 
   function row(habit) {
@@ -70,7 +73,8 @@
       el("div", {class: "habit-row-emoji", "aria-hidden": "true"}, habit.emoji),
       el("div", {class: "habit-row-body"},
         el("h3", {class: "habit-row-name"}, habit.name),
-        el("p", {class: "habit-row-description"}, habit.description)));
+        el("p", {class: "habit-row-description"}, habit.description)),
+      el("span", {class: "habit-row-chevron", "aria-hidden": "true"}, "✏️"));
   }
 
   function openAddSheet() {
@@ -345,7 +349,8 @@
       .then(() => { drawPickers(); paint(); })
       .catch(App.ui.error);
     if (state.name) suggest();
-    setTimeout(() => nameInput.focus({preventScroll: true}), 350);
+    // A new Habit starts at its name; editing doesn't pop the phone's keyboard over the sheet.
+    if (!habit) setTimeout(() => nameInput.focus({preventScroll: true}), 350);
     return sheet;
   }
 

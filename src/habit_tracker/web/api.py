@@ -16,6 +16,7 @@ from pathlib import Path
 from habit_tracker.domain import HabitError
 from habit_tracker.web.http import Context, NotFound, Reply, Request
 from habit_tracker.web.routes import ROUTE_TABLES
+from habit_tracker.web.wording import for_the_app
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -52,9 +53,11 @@ def _api(request: Request, context: Context) -> tuple[int, list[tuple[str, str]]
     try:
         reply = _dispatch(request, context)
     except HabitError as error:
-        reply = Reply(400, {"error": str(error)})
+        reply = Reply(400, {"error": for_the_app(str(error))})
     except NotFound as missing:
         reply = Reply(404, {"error": str(missing) or "Not found."})
+    if isinstance(reply.payload, dict) and isinstance(reply.payload.get("message"), str):
+        reply.payload["message"] = for_the_app(reply.payload["message"])
     body = json.dumps(reply.payload, ensure_ascii=False).encode("utf-8")
     headers = [("Content-Type", "application/json; charset=utf-8"), ("Cache-Control", "no-store")]
     return reply.status, headers, body

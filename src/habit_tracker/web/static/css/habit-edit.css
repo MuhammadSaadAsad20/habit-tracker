@@ -1,0 +1,164 @@
+/* Editing a Habit (ticket 05): tappable rows, the Archive/Restore and Delete cards, the delete confirmation. */
+
+/* Rows are buttons */
+
+.habit-row-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  border-radius: var(--radius);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.habit-row-button .habit-row { transition: transform 0.2s var(--bounce), box-shadow 0.2s; }
+.habit-row-button:hover .habit-row { box-shadow: var(--shadow-lift); }
+.habit-row-button:active .habit-row { transform: scale(0.97); }
+.habit-row-button .habit-row-body { flex: 1; }
+
+.habit-row-chevron {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 16px;
+  background: color-mix(in srgb, var(--c) 10%, white);
+}
+
+/* The Archive / Restore and Delete cards under the edit form */
+
+.edit-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 2px dashed var(--line);
+}
+
+.edit-actions-title {
+  margin: 0 4px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.edit-action {
+  --tone: #0891B2;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--tone) 9%, white);
+  border: 2px solid color-mix(in srgb, var(--tone) 22%, white);
+}
+
+.edit-action.is-restore { --tone: var(--success); }
+.edit-action.is-danger { --tone: var(--danger); }
+
+.edit-action-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  font-size: 22px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.edit-action-body { min-width: 0; }
+.edit-action-title { display: block; font-size: 16px; color: color-mix(in srgb, var(--tone) 70%, black); }
+.edit-action-text { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: var(--ink-soft); }
+
+.edit-action-button {
+  grid-column: 1 / -1;
+  min-height: 46px;
+  margin-top: 8px;
+  color: #fff;
+  background: var(--tone);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--tone) 35%, transparent);
+}
+
+.edit-action-button.is-danger {
+  color: var(--danger);
+  background: #fff;
+  border: 2px solid color-mix(in srgb, var(--danger) 45%, white);
+  box-shadow: none;
+}
+
+.edit-action-button:disabled { opacity: 0.6; }
+
+/* The delete confirmation */
+
+.delete-form { display: grid; gap: 12px; text-align: center; }
+
+.delete-art {
+  position: relative;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin-top: 4px;
+  border-radius: 28px;
+  font-size: 44px;
+  background: color-mix(in srgb, var(--c) 18%, white);
+  animation: delete-wobble 1.6s ease-in-out infinite;
+}
+
+.delete-art-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  font-size: 16px;
+  font-weight: 900;
+  color: #fff;
+  background: var(--danger);
+}
+
+.delete-heading { margin: 4px 0 0; font-size: 22px; font-weight: 900; overflow-wrap: anywhere; }
+
+.delete-warning {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--danger) 75%, black);
+  background: color-mix(in srgb, var(--danger) 9%, white);
+}
+
+.delete-tip { margin: 0; font-size: 14px; color: var(--ink-soft); }
+
+/* Not upper-cased: the name to type is shown as it is spelt. */
+.delete-form .field-label { justify-self: start; margin-top: 4px; text-transform: none; letter-spacing: 0; font-size: 14px; }
+
+.delete-input { text-align: center; font-size: 18px; font-weight: 800; }
+.delete-input.is-matching { border-color: var(--danger); box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent); }
+
+.delete-buttons { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 4px; }
+.delete-buttons .button { width: 100%; padding: 0 12px; }
+.delete-go:disabled { opacity: 0.4; filter: grayscale(0.5); box-shadow: none; }
+
+@keyframes delete-wobble { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .delete-art { animation: none; }
+}
