@@ -1,0 +1,139 @@
+"""The desktop window: a thin ttk layer that draws a TodayView and wires its controls.
+
+Run it with `habit-app` or `python -m habit_tracker.app`. All rules live in the
+view model; this module only lays out widgets and passes clicks through.
+"""
+
+import tkinter
+from tkinter import font, ttk
+
+from habit_tracker.storage import default_db_path
+from habit_tracker.view_model import Row, TodayView
+
+NO_HABITS_YET = "No habits yet"
+GREY = "grey50"
+RED = "red3"
+
+# Columns of the report grid, shared by every row so they line up.
+MARKER, NAME, PROGRESS, STREAK, CONTROLS = range(5)
+
+
+class HabitWindow:
+    """Today's Daily Report in a window: heading, add-form area, report, status line."""
+
+    def __init__(self, root: tkinter.Tk, view: TodayView):
+        self.root = root
+        self.view = view
+        root.title("Habit Tracker")
+        root.minsize(420, 280)
+        root.columnconfigure(0, weight=1)
+        root.rowconfigure(2, weight=1)
+        self._style()
+
+        self.heading = ttk.Label(root, style="Heading.TLabel")
+        self.heading.grid(row=0, column=0, sticky="w", padx=12, pady=(12, 6))
+
+        # Ticket 05's add-habit button and folding form go in here.
+        self.add_form_area = ttk.Frame(root)
+        self.add_form_area.grid(row=1, column=0, sticky="ew", padx=12)
+
+        self.report = ttk.Frame(root)
+        self.report.grid(row=2, column=0, sticky="nsew", padx=12, pady=6)
+        self.report.columnconfigure(NAME, weight=1)
+
+        self.status = ttk.Label(root, anchor="w")
+        self.status.grid(row=3, column=0, sticky="ew", padx=12, pady=(0, 10))
+
+        root.bind("<FocusIn>", self._on_focus_in)
+        self.draw()
+
+    def run_action(self, action) -> None:
+        """Call a view model action (which sets the status and refreshes), then redraw."""
+        action()
+        self.draw()
+
+    def draw(self) -> None:
+        """Redraw everything from the view model's current state."""
+        self.heading.configure(text=self.view.heading)
+        for widget in self.report.winfo_children():
+            widget.destroy()
+        if self.view.is_empty:
+            ttk.Label(self.report, text=NO_HABITS_YET).grid(row=0, column=0, columnspan=5, sticky="w")
+        else:
+            self._draw_report()
+        self.status.configure(
+            text=self.view.status, foreground=RED if self.view.status_is_error else ""
+        )
+
+    def _draw_report(self) -> None:
+        grid_row = 0
+        self._section("Due", grid_row)
+        for row in self.view.due:
+            grid_row += 1
+            if row.measured:
+                self._draw_measured_row(grid_row, row)
+            else:
+                self._draw_unmeasured_row(grid_row, row)
+        if self.view.not_due:
+            grid_row += 1
+            self._section("Not due", grid_row, pady=(10, 2))
+            for row in self.view.not_due:
+                grid_row += 1
+                self._draw_not_due_row(grid_row, row)
+
+    def _section(self, title: str, grid_row: int, pady=(0, 2)) -> None:
+        label = ttk.Label(self.report, text=title, style="Section.TLabel")
+        label.grid(row=grid_row, column=0, columnspan=5, sticky="w", pady=pady)
+
+    def _draw_unmeasured_row(self, grid_row: int, row: Row) -> None:
+        """A due Habit without a Unit. Ticket 03 puts its checkbox in the MARKER column."""
+        self._label(grid_row, MARKER, "[x]" if row.done else "[ ]")
+        self._draw_row_text(grid_row, row)
+
+    def _draw_measured_row(self, grid_row: int, row: Row) -> None:
+        """A due Habit with a Unit. Ticket 04 puts its amount box and Add button in CONTROLS."""
+        self._label(grid_row, MARKER, "[x]" if row.done else "[ ]")
+        self._draw_row_text(grid_row, row)
+
+    def _draw_not_due_row(self, grid_row: int, row: Row) -> None:
+        done = " (Done)" if row.done else ""
+        self._label(grid_row, NAME, row.name + done, foreground=GREY)
+        self._label(grid_row, PROGRESS, row.progress, foreground=GREY)
+
+    def _draw_row_text(self, grid_row: int, row: Row) -> None:
+        self._label(grid_row, NAME, row.name)
+        self._label(grid_row, PROGRESS, row.progress)
+        self._label(grid_row, STREAK, row.streak)
+
+    def _label(self, grid_row: int, column: int, text: str, **options) -> ttk.Label:
+        label = ttk.Label(self.report, text=text, **options)
+        label.grid(row=grid_row, column=column, sticky="w", padx=(0, 12), pady=1)
+        return label
+
+    def _on_focus_in(self, event) -> None:
+        """Reload when the window regains focus, redrawing only if something changed.
+
+        The event arrives for whichever widget takes focus, so it also fires when
+        focus moves inside the window; redrawing only on change keeps that cheap
+        and keeps a half-typed amount box from being wiped.
+        """
+        before = (self.view.heading, self.view.due, self.view.not_due)
+        self.view.refresh()
+        if (self.view.heading, self.view.due, self.view.not_due) != before:
+            self.draw()
+
+    def _style(self) -> None:
+        base = font.nametofont("TkDefaultFont").actual()
+        style = ttk.Style(self.root)
+        style.configure("Heading.TLabel", font=(base["family"], 14, "bold"))
+        style.configure("Section.TLabel", font=(base["family"], base["size"], "bold"))
+
+
+def main() -> None:
+    root = tkinter.Tk()
+    HabitWindow(root, TodayView(default_db_path()))
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
