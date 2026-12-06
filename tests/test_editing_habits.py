@@ -55,7 +55,7 @@ def test_a_second_change_on_the_same_day_replaces_the_first(tmp_path, capsys):
     assert "Floss" in section(out, "Due")
 
 
-def test_removing_the_unit_stops_entries_and_drops_the_goal(tmp_path, capsys):
+def test_removing_the_unit_stops_entries_and_drops_the_daily_goal(tmp_path, capsys):
     run(tmp_path, capsys, "add Read --unit pages --goal 20", now=day(4))
 
     run(tmp_path, capsys, "edit Read --no-unit", now=day(5))
@@ -66,7 +66,7 @@ def test_removing_the_unit_stops_entries_and_drops_the_goal(tmp_path, capsys):
     assert "pages" not in out
 
 
-def test_a_goal_can_be_removed_and_a_unit_added(tmp_path, capsys):
+def test_a_daily_goal_can_be_removed_and_a_unit_added(tmp_path, capsys):
     run(tmp_path, capsys, "add Read --unit pages --goal 20", now=day(4))
     run(tmp_path, capsys, "add Run", now=day(4))
 
@@ -141,7 +141,7 @@ def test_list_shows_each_habits_current_settings(tmp_path, capsys):
     assert code == 0
     assert "Floss  Tue, Thu" in out
     assert "Read  Mon, Wed, Fri  in pages, Daily goal 20" in out
-    assert "Gym  3 times a week" in out
+    assert "Gym  Weekly target 3" in out
 
 
 def test_list_with_no_habits_hints_at_add(tmp_path, capsys):

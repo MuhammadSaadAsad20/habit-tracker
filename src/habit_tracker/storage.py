@@ -51,6 +51,21 @@ class Settings(NamedTuple):
     daily_goal: float | None
     weekly_target: int | None = None
 
+    @property
+    def is_weekly(self) -> bool:
+        """Whether the Schedule is a Weekly target rather than Weekdays."""
+        return self.weekly_target is not None
+
+    @property
+    def is_daily(self) -> bool:
+        """Whether the Schedule is all seven Weekdays."""
+        return not self.is_weekly and self.weekdays == ALL_WEEKDAYS
+
+
+class Habit(NamedTuple):
+    id: int
+    name: str
+
 
 class Storage:
     def __init__(self, path: Path):
@@ -91,13 +106,15 @@ class Storage:
                 (name, name.casefold(), habit_id),
             )
 
-    def find_habit(self, name: str) -> tuple[int, str] | None:
-        return self._db.execute(
+    def find_habit(self, name: str) -> Habit | None:
+        row = self._db.execute(
             "SELECT id, name FROM habits WHERE folded_name = ?", (name.casefold(),)
         ).fetchone()
+        return Habit(*row) if row else None
 
-    def habits(self) -> list[tuple[int, str]]:
-        return self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
+    def habits(self) -> list[Habit]:
+        rows = self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
+        return [Habit(*row) for row in rows]
 
     def settings_on(self, habit_id: int, day: date) -> Settings | None:
         """The settings in force on a Day, or None before the Habit existed."""

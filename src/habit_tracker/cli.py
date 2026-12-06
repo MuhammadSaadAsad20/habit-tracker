@@ -124,9 +124,9 @@ def _amount(line) -> str:
 
 
 def _describe(settings) -> str:
-    if settings.weekly_target is not None:
-        text = f"{settings.weekly_target} times a week"
-    elif settings.weekdays == "0123456":
+    if settings.is_weekly:
+        text = f"Weekly target {settings.weekly_target}"
+    elif settings.is_daily:
         text = "daily"
     else:
         text = ", ".join(DAY_NAMES[int(d)].title() for d in settings.weekdays)
@@ -137,25 +137,25 @@ def _describe(settings) -> str:
     return text
 
 
+NO_HABITS_YET = "No Habits yet. Add one with: habit add NAME"
+
+
 def _print_list(habits) -> None:
     if not habits:
-        print("No Habits yet. Add one with: habit add NAME")
+        print(NO_HABITS_YET)
         return
-    print("Habits")
-    for name, settings, archived in habits:
-        if not archived:
-            print(f"  {name}  {_describe(settings)}")
-    archived_habits = [(name, settings) for name, settings, archived in habits if archived]
-    if archived_habits:
-        print("Archived")
-        for name, settings in archived_habits:
+    for heading, want_archived in (("Habits", False), ("Archived", True)):
+        section = [(name, settings) for name, settings, archived in habits if archived == want_archived]
+        if section or not want_archived:
+            print(heading)
+        for name, settings in section:
             print(f"  {name}  {_describe(settings)}")
 
 
 def _print_report(report: DailyReport) -> None:
     print(f"Daily Report for {report.day.isoformat()}")
     if not report.due and not report.not_due:
-        print("  No Habits yet. Add one with: habit add NAME")
+        print(f"  {NO_HABITS_YET}")
         return
     print("Due")
     for line in report.due:
@@ -212,12 +212,12 @@ def main(argv=None, *, now=None, db_path=None) -> int:
                 day, at = today, args.time or now.time()
             else:
                 day, at = args.day, args.time
-            print(tracker.log(args.name, args.quantity, day, at, today))
+            print(tracker.record_entry(args.name, args.quantity, day, at, today))
         elif args.command == "entries":
             for line in tracker.entries(args.name, args.day or today):
                 print(line)
         elif args.command == "unlog":
-            print(tracker.unlog(args.entry_id))
+            print(tracker.remove_entry(args.entry_id))
         elif args.command == "report":
             _print_report(tracker.daily_report(args.day or today, today))
         return 0

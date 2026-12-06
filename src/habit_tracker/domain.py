@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 from datetime import date, time, timedelta
 
-from habit_tracker.storage import ALL_WEEKDAYS, Settings, Storage
+from habit_tracker.storage import ALL_WEEKDAYS, Habit, Settings, Storage
 
 
 @dataclass
@@ -51,6 +51,11 @@ def _weekday_digits(weekdays: set[int]) -> str:
     return "".join(str(d) for d in sorted(weekdays))
 
 
+def _check_not_future(day: date, today: date) -> None:
+    if day > today:
+        raise HabitError(f"{day.isoformat()} is in the future.")
+
+
 def _check_settings(settings: Settings) -> None:
     if settings.daily_goal is not None and settings.unit is None:
         raise HabitError("A Daily goal needs a Unit: add --unit, e.g. --unit pages.")
@@ -74,9 +79,7 @@ class Tracker:
         weekly_target: int | None = None,
     ) -> None:
         name = _clean_name(name)
-        existing = self._storage.find_habit(name)
-        if existing is not None:
-            raise HabitError(f"A Habit named {existing[1]} already exists.")
+        self._check_name_free(name)
         if weekly_target is not None and weekdays is not None:
             raise HabitError("Give a Habit Weekdays or a Weekly target, not both.")
         days = ALL_WEEKDAYS if weekdays is None else _weekday_digits(weekdays)
@@ -110,9 +113,7 @@ class Tracker:
         _check_settings(settings)
         if rename is not None:
             rename = _clean_name(rename)
-            taken = self._storage.find_habit(rename)
-            if taken is not None and taken[0] != habit_id:
-                raise HabitError(f"A Habit named {taken[1]} already exists.")
+            self._check_name_free(rename, renaming=habit_id)
         settings_changed = settings != self._storage.settings_on(habit_id, today)
         renamed = rename is not None and rename != habit_name
         if not settings_changed and not renamed:
@@ -147,7 +148,7 @@ class Tracker:
 
     def habit_name(self, name: str) -> str:
         """The Habit's name as stored, or an error if there is no such Habit."""
-        return self._habit(name)[1]
+        return self._habit(name).name
 
     def delete(self, name: str, confirmation: str) -> str:
         """Delete a Habit and all its history, if the confirmation names it."""
@@ -171,7 +172,7 @@ class Tracker:
             return f"{habit_name} had no Check-in on {day.isoformat()}."
         return f"Removed the Check-in for {habit_name} on {day.isoformat()}."
 
-    def log(self, name: str, quantity: float, day: date, at: time | None, today: date) -> str:
+    def record_entry(self, name: str, quantity: float, day: date, at: time | None, today: date) -> str:
         habit_id, habit_name = self._habit(name)
         if not _is_positive_number(quantity):
             raise HabitError("An Entry's quantity must be a number greater than zero.")
@@ -183,7 +184,7 @@ class Tracker:
                 f" Use 'habit checkin {habit_name}' instead, or give it a Unit."
             )
         self._storage.add_entry(habit_id, day, at, quantity)
-        return f"Logged {quantity:g} {unit} of {habit_name} on {day.isoformat()}."
+        return f"Recorded an Entry of {quantity:g} {unit} for {habit_name} on {day.isoformat()}."
 
     def entries(self, name: str, day: date) -> list[str]:
         """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
@@ -198,14 +199,19 @@ class Tracker:
             for entry_id, at, quantity in rows
         ]
 
-    def unlog(self, entry_id: int) -> str:
+    def remove_entry(self, entry_id: int) -> str:
         if not self._storage.remove_entry(entry_id):
             raise HabitError(f"No Entry #{entry_id}.")
         return f"Removed Entry #{entry_id}."
 
+    def _check_name_free(self, name: str, renaming: int | None = None) -> None:
+        """Refuse a name another Habit already has, ignoring case."""
+        taken = self._storage.find_habit(name)
+        if taken is not None and taken.id != renaming:
+            raise HabitError(f"A Habit named {taken.name} already exists.")
+
     def _check_recordable(self, habit_name: str, habit_id: int, day: date, today: date) -> None:
-        if day > today:
-            raise HabitError(f"{day.isoformat()} is in the future.")
+        _check_not_future(day, today)
         if self._storage.settings_on(habit_id, day) is None:
             raise HabitError(f"{day.isoformat()} is before {habit_name} was created.")
         if self._storage.is_archived(habit_id) or self._storage.was_archived_on(habit_id, day):
@@ -214,7 +220,7 @@ class Tracker:
                 f" Restore it first with: habit restore {habit_name}"
             )
 
-    def _habit(self, name: str) -> tuple[int, str]:
+    def _habit(self, name: str) -> Habit:
         habit = self._storage.find_habit(name.strip())
         if habit is None:
             raise HabitError(f"No Habit named {name}.")
@@ -224,7 +230,7 @@ class Tracker:
         settings = self._storage.settings_on(habit_id, day)
         if settings is None or self._storage.was_archived_on(habit_id, day):
             return False
-        if settings.weekly_target is not None:
+        if settings.is_weekly:
             done_before = self._done_in_week(habit_id, day - timedelta(days=1), week_of=day)
             return done_before < settings.weekly_target
         return str(day.weekday()) in settings.weekdays
@@ -282,7 +288,7 @@ class Tracker:
             last_day = monday + timedelta(days=6)
         return streak
 
-    def _streak(self, habit_id: int, day: date) -> int:
+    def _weekdays_streak(self, habit_id: int, day: date) -> int:
         """Consecutive Done due Days, walking back from the given Day.
 
         The given Day is still under way, so it can extend the Streak but not break it.
@@ -290,7 +296,7 @@ class Tracker:
         streak = 0
         under_way = day
         while (settings := self._storage.settings_on(habit_id, day)) is not None:
-            if settings.weekly_target is not None:
+            if settings.is_weekly:
                 break  # A switch from a Weekly target: the Streak counts from the switch on.
             if self._is_due(habit_id, day):
                 if self._is_done(habit_id, day):
@@ -301,23 +307,25 @@ class Tracker:
         return streak
 
     def daily_report(self, day: date, today: date) -> DailyReport:
-        if day > today:
-            raise HabitError(f"{day.isoformat()} is in the future.")
+        _check_not_future(day, today)
         report = DailyReport(day, due=[], not_due=[])
         for habit_id, name in self._storage.habits():
             settings = self._storage.settings_on(habit_id, day)
             if settings is None or self._storage.was_archived_on(habit_id, day):
                 continue  # Not yet created, or Archived, on this Day.
-            weekly = settings is not None and settings.weekly_target is not None
+            if settings.is_weekly:
+                streak = self._weekly_streak(habit_id, day)
+            else:
+                streak = self._weekdays_streak(habit_id, day)
             line = ReportLine(
                 name,
                 done=self._is_done(habit_id, day),
-                streak=self._weekly_streak(habit_id, day) if weekly else self._streak(habit_id, day),
-                streak_in_weeks=weekly,
-                unit=settings.unit if settings else None,
+                streak=streak,
+                streak_in_weeks=settings.is_weekly,
+                unit=settings.unit,
                 total=self._storage.entries_total(habit_id, day),
-                daily_goal=settings.daily_goal if settings else None,
-                weekly_target=settings.weekly_target if settings else None,
+                daily_goal=settings.daily_goal,
+                weekly_target=settings.weekly_target,
                 done_this_week=self._done_in_week(habit_id, day, week_of=day),
             )
             (report.due if self._is_due(habit_id, day) else report.not_due).append(line)

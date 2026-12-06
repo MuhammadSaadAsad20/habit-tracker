@@ -99,7 +99,7 @@ def test_entries_follow_the_same_day_limits_as_check_ins(tmp_path, capsys):
     assert future != 0 and "future" in future_err
 
 
-def test_streak_of_a_measured_habit_counts_days_that_reached_the_goal(tmp_path, capsys):
+def test_streak_of_a_measured_habit_counts_days_that_reached_the_daily_goal(tmp_path, capsys):
     run(tmp_path, capsys, "add Read --unit pages --goal 20", now=day(4))
     run(tmp_path, capsys, "log Read 25", now=day(4))
     run(tmp_path, capsys, "log Read 10", now=day(5))
@@ -160,3 +160,11 @@ def test_not_due_section_shows_what_was_recorded(tmp_path, capsys):
     assert "  Swim  3 laps (Done)" in not_due
     assert "  Gym  1/1 this week" in not_due
     assert "checked in" not in out
+
+
+def test_recording_an_entry_confirms_it_in_glossary_terms(tmp_path, capsys):
+    run(tmp_path, capsys, "add Read --unit pages", now=day(4))
+
+    _, out, _ = run(tmp_path, capsys, "log Read 12", now=day(4))
+
+    assert out.strip() == "Recorded an Entry of 12 pages for Read on 2027-01-04."
