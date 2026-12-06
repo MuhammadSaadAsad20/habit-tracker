@@ -12,15 +12,22 @@ routes = Routes()
 
 @routes.get("/api/report")
 def get_report(request: Request, context: Context):
+    """The Daily Report for `?day=` (History), today without one."""
+    return report_for(context.day(request.query.get("day")), context)
+
+
+def report_for(day: date, context: Context) -> dict:
+    """A Day's Daily Report as the Today and History tabs draw it; a future Day is refused."""
     today = context.today()
     with context.open() as session:
-        report = session.tracker.daily_report(today, today)
+        report = session.tracker.daily_report(day, today)
         due = [card(session, line) for line in report.due]
         not_due = [card(session, line) for line in report.not_due]
     done_count = sum(row["done"] for row in due)
     return {
-        "day": today.isoformat(),
-        "heading": _heading(today),
+        "day": day.isoformat(),
+        "heading": _heading(day),
+        "is_today": day == today,
         "due": due,
         "not_due": not_due,
         "done_count": done_count,

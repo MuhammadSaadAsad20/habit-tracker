@@ -4,10 +4,11 @@
 - checkins: POST /api/checkin, POST /api/uncheck
 - entries: POST /api/entries, GET /api/entries, DELETE /api/entries/<id>
 - habits: GET/POST /api/habits, PATCH/DELETE /api/habits/<name>, archive and restore
+- history: GET /api/week (the History tab's week strip)
 
 Add a route by decorating a handler in its feature's module; nothing here changes.
 """
 
-from habit_tracker.web.routes import checkins, entries, habits, report
+from habit_tracker.web.routes import checkins, entries, habits, history, report
 
-ROUTE_TABLES = (report.routes, checkins.routes, entries.routes, habits.routes)
+ROUTE_TABLES = (report.routes, checkins.routes, entries.routes, habits.routes, history.routes)
