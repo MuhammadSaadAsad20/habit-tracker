@@ -46,6 +46,9 @@ def card(session: Session, line: ReportLine) -> dict:
         "streak": streak_text(line),
         "streak_count": line.streak,
         "goal_fraction": _goal_fraction(line),
+        "total": line.total,
+        "goal": line.daily_goal,
+        "unit": line.unit,
         "colour": look.colour,
         "emoji": look.emoji,
     }
