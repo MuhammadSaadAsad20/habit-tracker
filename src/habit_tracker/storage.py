@@ -1,9 +1,19 @@
 """SQLite storage for Habits, their dated settings and their records."""
 
+import os
 import sqlite3
 from datetime import date, time
 from pathlib import Path
 from typing import NamedTuple
+
+
+def default_db_path() -> Path:
+    """Where the database lives: $HABIT_TRACKER_DB, otherwise ~/.habit-tracker.db."""
+    from_env = os.environ.get("HABIT_TRACKER_DB")
+    if from_env:
+        return Path(from_env)
+    return Path.home() / ".habit-tracker.db"
+
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS habits (
@@ -148,12 +158,14 @@ class Storage:
         ).fetchone()
         return row is not None
 
-    def add_entry(self, habit_id: int, day: date, at: time | None, quantity: float) -> None:
+    def add_entry(self, habit_id: int, day: date, at: time | None, quantity: float) -> int:
+        """Store an Entry and return its id."""
         with self._db:
-            self._db.execute(
+            cursor = self._db.execute(
                 "INSERT INTO entries (habit_id, day, time, quantity) VALUES (?, ?, ?, ?)",
                 (habit_id, day.isoformat(), at.strftime("%H:%M") if at else None, quantity),
             )
+        return cursor.lastrowid
 
     def entries_total(self, habit_id: int, day: date) -> float:
         (total,) = self._db.execute(
