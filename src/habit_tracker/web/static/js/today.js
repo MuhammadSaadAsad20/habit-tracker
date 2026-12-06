@@ -52,7 +52,7 @@
         el("p", {class: "hero-kicker"}, "Today"),
         el("h1", {class: "hero-date"}, report.heading),
         el("p", {class: "hero-cheer"}, cheer(report))),
-      ring(fraction, `${report.done_count}/${report.due_count}`, report.counter));
+      report.due_count ? ring(fraction, `${report.done_count}/${report.due_count}`, report.counter) : null);
   }
 
   function cheer(report) {

@@ -21,8 +21,8 @@
   pointer-events: none;
 }
 
-.hero::before { width: 180px; height: 180px; right: -60px; top: -70px; }
-.hero::after { width: 110px; height: 110px; left: 38%; bottom: -70px; }
+.hero::before { width: 160px; height: 160px; left: -70px; top: -90px; }
+.hero::after { width: 120px; height: 120px; left: 45%; bottom: -80px; }
 
 .hero-text { flex: 1; min-width: 0; position: relative; }
 .hero-kicker { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }

@@ -16,7 +16,12 @@
       if (value === null || value === undefined || value === false) continue;
       if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
       else if (key === "class") node.className = value;
-      else if (key === "style" && typeof value === "object") Object.assign(node.style, value);
+      else if (key === "style" && typeof value === "object") {
+        for (const [property, setting] of Object.entries(value)) {
+          if (property.startsWith("--")) node.style.setProperty(property, setting);  // CSS custom properties
+          else node.style[property] = setting;
+        }
+      }
       else if (key === "dataset") Object.assign(node.dataset, value);
       else if (value === true) node.setAttribute(key, "");
       else node.setAttribute(key, value);
