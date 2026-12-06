@@ -6,7 +6,7 @@ import sys
 from datetime import date, datetime, time
 from pathlib import Path
 
-from habit_tracker.domain import DailyReport, HabitError, Tracker
+from habit_tracker.domain import KEEP, DailyReport, HabitError, Tracker
 from habit_tracker.storage import Storage
 
 
@@ -48,15 +48,42 @@ def _parser() -> argparse.ArgumentParser:
     add.add_argument("--goal", type=float, help="Daily goal, in the Unit")
     add.add_argument("--weekly", type=int, metavar="N", help="Weekly target: Done on N Days a Week")
 
+    edit = commands.add_parser("edit", help="change a Habit's settings from today on")
+    edit.add_argument("name")
+    schedule = edit.add_mutually_exclusive_group()
+    schedule.add_argument("--days", type=_weekdays, help="due on these Weekdays, e.g. mon,wed,fri")
+    schedule.add_argument("--daily", action="store_true", help="due every Day")
+    schedule.add_argument("--weekly", type=int, metavar="N", help="Weekly target: Done on N Days a Week")
+    unit = edit.add_mutually_exclusive_group()
+    unit.add_argument("--unit", help="measure it in this Unit, e.g. pages")
+    unit.add_argument("--no-unit", action="store_true", help="stop measuring it (also drops the Daily goal)")
+    goal = edit.add_mutually_exclusive_group()
+    goal.add_argument("--goal", type=float, help="Daily goal, in the Unit")
+    goal.add_argument("--no-goal", action="store_true", help="remove the Daily goal")
+    edit.add_argument("--rename", metavar="NEW", help="give it a new name, keeping its history")
+
+    commands.add_parser("list", help="list your Habits and their settings")
+
     checkin = commands.add_parser("checkin", help="record a Check-in, today unless --day is given")
     checkin.add_argument("name")
     checkin.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
+
+    uncheck = commands.add_parser("uncheck", help="remove a Check-in, today unless --day is given")
+    uncheck.add_argument("name")
+    uncheck.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
 
     log = commands.add_parser("log", help="record an Entry for a measured Habit")
     log.add_argument("name")
     log.add_argument("quantity", type=float)
     log.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
     log.add_argument("--time", type=_time, help="time of day, HH:MM (optional when backfilling)")
+
+    entries = commands.add_parser("entries", help="list a Day's Entries, today unless --day is given")
+    entries.add_argument("name")
+    entries.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
+
+    unlog = commands.add_parser("unlog", help="remove an Entry by the id 'entries' shows")
+    unlog.add_argument("entry_id", type=int, metavar="ID")
 
     report = commands.add_parser("report", help="show the Daily Report, today unless --day is given")
     report.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
@@ -79,6 +106,29 @@ def _amount(line) -> str:
     if line.weekly_target is not None:
         text += f"  {line.done_this_week}/{line.weekly_target} this week"
     return text
+
+
+def _describe(settings) -> str:
+    if settings.weekly_target is not None:
+        text = f"{settings.weekly_target} times a week"
+    elif settings.weekdays == "0123456":
+        text = "daily"
+    else:
+        text = ", ".join(DAY_NAMES[int(d)].title() for d in settings.weekdays)
+    if settings.unit is not None:
+        text += f"  in {settings.unit}"
+    if settings.daily_goal is not None:
+        text += f", Daily goal {settings.daily_goal:g}"
+    return text
+
+
+def _print_list(habits) -> None:
+    if not habits:
+        print("No Habits yet. Add one with: habit add NAME")
+        return
+    print("Habits")
+    for name, settings in habits:
+        print(f"  {name}  {_describe(settings)}")
 
 
 def _print_report(report: DailyReport) -> None:
@@ -113,14 +163,28 @@ def main(argv=None, *, now=None, db_path=None) -> int:
         if args.command == "add":
             tracker.add_habit(args.name, today, args.days, args.unit, args.goal, args.weekly)
             print(f"Added {args.name}.")
+        elif args.command == "edit":
+            weekdays = set(range(7)) if args.daily else args.days
+            unit = None if args.no_unit else (KEEP if args.unit is None else args.unit)
+            goal = None if args.no_goal else (KEEP if args.goal is None else args.goal)
+            print(tracker.edit(args.name, today, weekdays, args.weekly, unit, goal, args.rename))
+        elif args.command == "list":
+            _print_list(tracker.habit_settings(today))
         elif args.command == "checkin":
             print(tracker.check_in(args.name, args.day or today, today))
+        elif args.command == "uncheck":
+            print(tracker.uncheck(args.name, args.day or today))
         elif args.command == "log":
             if args.day is None:
                 day, at = today, args.time or now.time()
             else:
                 day, at = args.day, args.time
             print(tracker.log(args.name, args.quantity, day, at, today))
+        elif args.command == "entries":
+            for line in tracker.entries(args.name, args.day or today):
+                print(line)
+        elif args.command == "unlog":
+            print(tracker.unlog(args.entry_id))
         elif args.command == "report":
             _print_report(tracker.daily_report(args.day or today, today))
         return 0

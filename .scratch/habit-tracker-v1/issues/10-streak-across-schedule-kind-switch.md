@@ -10,3 +10,7 @@ Proposed rule (from the spec, awaiting confirmation): after a switch, the **Stre
 
 - [ ] Rule confirmed by the user (then set Status to ready-for-agent)
 - [ ] After a switch, the **Streak** follows the confirmed rule in `report`, including `report --day` for **Days** before and after the switch
+
+## Comments
+
+From ticket 07: the weekly **Streak** walk currently stops at the first **Week** before a switch from **Weekdays** (to avoid a crash). That is the proposed rule for that direction. The **Weekly target** → **Weekdays** direction is untested: the daily walk judges earlier **Days** with weekly due-ness, which is probably not what's wanted.

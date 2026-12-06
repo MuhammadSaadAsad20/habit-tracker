@@ -69,6 +69,23 @@ class Storage:
                 (cursor.lastrowid, created.isoformat(), *settings),
             )
 
+    def set_settings(self, habit_id: int, effective_from: date, settings: Settings) -> None:
+        """Record settings in force from a Day, replacing any change made that same Day."""
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO habit_settings"
+                " (habit_id, effective_from, weekdays, unit, daily_goal, weekly_target)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
+                (habit_id, effective_from.isoformat(), *settings),
+            )
+
+    def rename_habit(self, habit_id: int, name: str) -> None:
+        with self._db:
+            self._db.execute(
+                "UPDATE habits SET name = ?, folded_name = ? WHERE id = ?",
+                (name, name.casefold(), habit_id),
+            )
+
     def find_habit(self, name: str) -> tuple[int, str] | None:
         return self._db.execute(
             "SELECT id, name FROM habits WHERE folded_name = ?", (name.casefold(),)
@@ -94,6 +111,14 @@ class Storage:
                 (habit_id, day.isoformat()),
             )
 
+    def remove_checkin(self, habit_id: int, day: date) -> bool:
+        with self._db:
+            cursor = self._db.execute(
+                "DELETE FROM checkins WHERE habit_id = ? AND day = ?",
+                (habit_id, day.isoformat()),
+            )
+        return cursor.rowcount > 0
+
     def has_checkin(self, habit_id: int, day: date) -> bool:
         row = self._db.execute(
             "SELECT 1 FROM checkins WHERE habit_id = ? AND day = ?",
@@ -114,3 +139,15 @@ class Storage:
             (habit_id, day.isoformat()),
         ).fetchone()
         return total
+
+    def entries_on(self, habit_id: int, day: date) -> list[tuple[int, str | None, float]]:
+        return self._db.execute(
+            "SELECT id, time, quantity FROM entries WHERE habit_id = ? AND day = ?"
+            " ORDER BY time IS NULL, time, id",
+            (habit_id, day.isoformat()),
+        ).fetchall()
+
+    def remove_entry(self, entry_id: int) -> bool:
+        with self._db:
+            cursor = self._db.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
+        return cursor.rowcount > 0

@@ -30,6 +30,21 @@ class HabitError(Exception):
     """A user error, reported back as a one-line message."""
 
 
+KEEP = object()
+"""Passed to Tracker.edit for a setting that should stay as it is."""
+
+
+def _weekday_digits(weekdays: set[int]) -> str:
+    return "".join(str(d) for d in sorted(weekdays))
+
+
+def _check_settings(settings: Settings) -> None:
+    if settings.daily_goal is not None and settings.unit is None:
+        raise HabitError("A Daily goal needs a Unit: add --unit, e.g. --unit pages.")
+    if settings.weekly_target is not None and not 1 <= settings.weekly_target <= 7:
+        raise HabitError("A Weekly target must be between 1 and 7.")
+
+
 class Tracker:
     def __init__(self, storage: Storage):
         self._storage = storage
@@ -46,14 +61,54 @@ class Tracker:
         existing = self._storage.find_habit(name)
         if existing is not None:
             raise HabitError(f"A Habit named {existing[1]} already exists.")
-        if daily_goal is not None and unit is None:
-            raise HabitError("A Daily goal needs a Unit: add --unit, e.g. --unit pages.")
         if weekly_target is not None and weekdays is not None:
             raise HabitError("Give a Habit Weekdays or a Weekly target, not both.")
-        if weekly_target is not None and not 1 <= weekly_target <= 7:
-            raise HabitError("A Weekly target must be between 1 and 7.")
-        days = ALL_WEEKDAYS if weekdays is None else "".join(str(d) for d in sorted(weekdays))
-        self._storage.add_habit(name, today, Settings(days, unit, daily_goal, weekly_target))
+        days = ALL_WEEKDAYS if weekdays is None else _weekday_digits(weekdays)
+        settings = Settings(days, unit, daily_goal, weekly_target)
+        _check_settings(settings)
+        self._storage.add_habit(name, today, settings)
+
+    def edit(
+        self,
+        name: str,
+        today: date,
+        weekdays: set[int] | None = None,
+        weekly_target: int | None = None,
+        unit=KEEP,
+        daily_goal=KEEP,
+        rename: str | None = None,
+    ) -> str:
+        """Change a Habit's settings from today on; earlier Days keep the settings they had."""
+        habit_id, habit_name = self._habit(name)
+        settings = self._storage.settings_on(habit_id, today)
+        if weekdays is not None:
+            settings = settings._replace(weekdays=_weekday_digits(weekdays), weekly_target=None)
+        if weekly_target is not None:
+            settings = settings._replace(weekdays=ALL_WEEKDAYS, weekly_target=weekly_target)
+        if unit is not KEEP:
+            settings = settings._replace(unit=unit)
+            if unit is None:
+                settings = settings._replace(daily_goal=None)
+        if daily_goal is not KEEP:
+            settings = settings._replace(daily_goal=daily_goal)
+        _check_settings(settings)
+        if rename is not None:
+            taken = self._storage.find_habit(rename)
+            if taken is not None and taken[0] != habit_id:
+                raise HabitError(f"A Habit named {taken[1]} already exists.")
+        if settings != self._storage.settings_on(habit_id, today):
+            self._storage.set_settings(habit_id, today, settings)
+        if rename is not None:
+            self._storage.rename_habit(habit_id, rename)
+            habit_name = rename
+        return f"Updated {habit_name} from {today.isoformat()}."
+
+    def habit_settings(self, today: date) -> list[tuple[str, Settings]]:
+        """Each Habit with the settings in force today."""
+        return [
+            (name, self._storage.settings_on(habit_id, today))
+            for habit_id, name in self._storage.habits()
+        ]
 
     def check_in(self, name: str, day: date, today: date) -> str:
         habit_id, habit_name = self._habit(name)
@@ -62,6 +117,12 @@ class Tracker:
             return f"{habit_name} was already checked in on {day.isoformat()}."
         self._storage.add_checkin(habit_id, day)
         return f"Checked in {habit_name} on {day.isoformat()}."
+
+    def uncheck(self, name: str, day: date) -> str:
+        habit_id, habit_name = self._habit(name)
+        if not self._storage.remove_checkin(habit_id, day):
+            return f"{habit_name} had no Check-in on {day.isoformat()}."
+        return f"Removed the Check-in for {habit_name} on {day.isoformat()}."
 
     def log(self, name: str, quantity: float, day: date, at: time | None, today: date) -> str:
         habit_id, habit_name = self._habit(name)
@@ -76,6 +137,24 @@ class Tracker:
             )
         self._storage.add_entry(habit_id, day, at, quantity)
         return f"Logged {quantity:g} {unit} of {habit_name} on {day.isoformat()}."
+
+    def entries(self, name: str, day: date) -> list[str]:
+        """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
+        habit_id, habit_name = self._habit(name)
+        settings = self._storage.settings_on(habit_id, day)
+        unit = settings.unit if settings else None
+        rows = self._storage.entries_on(habit_id, day)
+        if not rows:
+            return [f"No Entries for {habit_name} on {day.isoformat()}."]
+        return [
+            f"#{entry_id}  {at or '--:--'}  {quantity:g} {unit}"
+            for entry_id, at, quantity in rows
+        ]
+
+    def unlog(self, entry_id: int) -> str:
+        if not self._storage.remove_entry(entry_id):
+            raise HabitError(f"No Entry #{entry_id}.")
+        return f"Removed Entry #{entry_id}."
 
     def _check_recordable(self, habit_name: str, habit_id: int, day: date, today: date) -> None:
         if day > today:
@@ -128,6 +207,8 @@ class Tracker:
         last_day = day
         while self._storage.settings_on(habit_id, last_day) is not None:
             target = self._storage.settings_on(habit_id, last_day).weekly_target
+            if target is None:
+                break  # Weeks before a switch from Weekdays; ticket 10 decides how they count.
             if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
                 streak += 1
             elif last_day == day:
