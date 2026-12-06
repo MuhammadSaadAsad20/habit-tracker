@@ -42,9 +42,6 @@
 
 .habit-card.is-measured .progress-bar { height: 12px; }
 
-.habit-card.is-bumped { animation: card-bump 0.5s var(--bounce); }
-
-@keyframes card-bump { 40% { transform: scale(1.04); } }
 
 /* The Entries sheet */
 

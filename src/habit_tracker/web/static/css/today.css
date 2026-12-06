@@ -189,3 +189,38 @@
   font-weight: 700;
   color: var(--ink-soft);
 }
+
+/* Ticket 02: the tap-to-complete button, the Done pop and a calm redraw after a tap. */
+
+.check-button {
+  padding: 0;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 28%, white);
+}
+
+@media (hover: hover) {
+  .check-button:hover { transform: scale(1.06); }
+  .habit-card:not(.is-done) .check-button:hover { color: color-mix(in srgb, var(--c) 35%, white); }
+}
+
+.check-button:active { transform: scale(0.86); box-shadow: none; }
+.check-button:disabled { cursor: progress; }
+.habit-card.is-done .check-button { background: #fff; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12); }
+
+.tab-panel.is-settled .habit-card { animation: none; }
+
+.habit-card.just-changed { animation: card-pop 0.5s var(--bounce); }
+.habit-card.just-changed.is-done .check-button { animation: check-pop 0.55s var(--bounce); }
+.habit-card.just-changed.is-done .habit-emoji { animation: emoji-hop 0.6s var(--bounce); }
+
+@keyframes card-pop { 0% { transform: scale(0.97); } 45% { transform: scale(1.03); } 100% { transform: scale(1); } }
+@keyframes check-pop { 0% { transform: scale(0.6) rotate(-25deg); } 60% { transform: scale(1.2) rotate(8deg); } 100% { transform: none; } }
+@keyframes emoji-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-8px) rotate(-8deg) scale(1.12); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .habit-card, .habit-card.just-changed, .habit-card.just-changed .check-button,
+  .habit-card.just-changed .habit-emoji { animation: none; }
+  .check-button, .ring-fill { transition: none; }
+}

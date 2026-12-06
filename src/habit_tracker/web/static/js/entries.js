@@ -103,22 +103,47 @@
       removeButton);
   }
 
-  // Reload the tab, then slide the changed card's bar from its old width and give the card a little pop.
+  // Reload the tab without replaying the cards' entrance (as a check-in does), slide the changed card's
+  // bar and the done ring from where they were, pop the card, and celebrate when this made everything Done.
   async function refresh(row) {
     const before = barWidth(row.name);
+    const wasDone = findCard(row.name)?.classList.contains("is-done");
+    const ring = App.panel(App.current)?.querySelector(".ring-fill");
+    const ringBefore = ring ? ring.getAttribute("stroke-dashoffset") : null;
     await App.reload();
+    const panel = App.panel(App.current);
+    if (panel) panel.classList.add("is-settled");
     const card = findCard(row.name);
     if (!card) return;
-    card.classList.add("is-bumped");
-    const bar = card.querySelector(".progress-bar > span");
-    if (bar && before !== null) {
-      const target = bar.style.width;
-      bar.style.transition = "none";
-      bar.style.width = before;
-      void bar.offsetWidth;
-      bar.style.transition = "";
-      bar.style.width = target;
+    card.classList.add("just-changed");
+    slide(card.querySelector(".progress-bar > span"), "width", before);
+    const fill = panel.querySelector(".ring-fill");
+    if (fill && ringBefore !== null) {
+      const target = fill.getAttribute("stroke-dashoffset");
+      fill.setAttribute("stroke-dashoffset", ringBefore);
+      fill.getBoundingClientRect();
+      requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", target));
     }
+    if (!wasDone && card.classList.contains("is-done")) {
+      const box = card.querySelector(".entry-plus").getBoundingClientRect();
+      App.ui.confetti({x: box.left + box.width / 2, y: box.top + box.height / 2, count: 18, power: 0.9});
+      const count = panel.querySelector(".ring-count");
+      const [done, due] = count ? count.textContent.split("/") : [];
+      if (done && done === due) {
+        App.ui.confetti();
+        App.ui.cheer("All done today!");
+      }
+    }
+  }
+
+  function slide(node, property, from) {
+    if (!node || from === null) return;
+    const target = node.style[property];
+    node.style.transition = "none";
+    node.style[property] = from;
+    void node.offsetWidth;
+    node.style.transition = "";
+    node.style[property] = target;
   }
 
   function findCard(name) {
