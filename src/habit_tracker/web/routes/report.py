@@ -26,6 +26,8 @@ def get_report(request: Request, context: Context):
         "done_count": done_count,
         "due_count": len(due),
         "counter": f"{done_count}/{len(due)} done",
+        # Every due Habit Done (and at least one due): the page celebrates when this turns true.
+        "all_done": bool(due) and done_count == len(due),
         "empty": not due and not not_due,
         # The CLI's "No Habits yet. Add one with: habit add NAME", minus the command: the app offers a button.
         "empty_message": "No Habits yet.",
