@@ -39,6 +39,9 @@ habit add Run --weekly 3                 # done on any 3 days a week
 habit add Read --unit pages --goal 20    # measured, with a daily goal
 ```
 
+In PowerShell, quote comma lists (`--days "mon,wed,fri"`), or PowerShell
+splits them into separate arguments.
+
 ### Record what you did
 
 ```sh
