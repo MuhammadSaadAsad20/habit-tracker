@@ -124,6 +124,18 @@ class Tracker:
         self._storage.restore(habit_id, today)
         return f"Restored {habit_name}."
 
+    def habit_name(self, name: str) -> str:
+        """The Habit's name as stored, or an error if there is no such Habit."""
+        return self._habit(name)[1]
+
+    def delete(self, name: str, confirmation: str) -> str:
+        """Delete a Habit and all its history, if the confirmation names it."""
+        habit_id, habit_name = self._habit(name)
+        if confirmation.strip().casefold() != habit_name.casefold():
+            raise HabitError(f"That didn't match {habit_name}. Nothing deleted.")
+        self._storage.delete_habit(habit_id)
+        return f"Deleted {habit_name} and all its history."
+
     def check_in(self, name: str, day: date, today: date) -> str:
         habit_id, habit_name = self._habit(name)
         self._check_recordable(habit_name, habit_id, day, today)
@@ -238,7 +250,7 @@ class Tracker:
         while self._storage.settings_on(habit_id, last_day) is not None:
             target = self._storage.settings_on(habit_id, last_day).weekly_target
             if target is None:
-                break  # Weeks before a switch from Weekdays; ticket 10 decides how they count.
+                break  # A switch from Weekdays: the Streak counts from the switch on.
             if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
                 streak += 1
             elif last_day == day or self._week_is_partial(habit_id, monday, last_day):
@@ -256,7 +268,9 @@ class Tracker:
         """
         streak = 0
         under_way = day
-        while self._storage.settings_on(habit_id, day) is not None:
+        while (settings := self._storage.settings_on(habit_id, day)) is not None:
+            if settings.weekly_target is not None:
+                break  # A switch from a Weekly target: the Streak counts from the switch on.
             if self._is_due(habit_id, day):
                 if self._is_done(habit_id, day):
                     streak += 1

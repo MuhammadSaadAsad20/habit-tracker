@@ -58,5 +58,5 @@ An on-demand summary of one **Day** (today unless asked otherwise): each **Habit
 _Avoid_: Summary, digest
 
 **Streak**:
-How long a **Habit** has been kept up without a break, up to the present. For **Weekdays**, the run of consecutive due **Days** that were **Done**; for a **Weekly target**, the run of consecutive **Weeks** whose target was met. The current **Day** or **Week** can extend a **Streak** but never breaks it before it ends. A **Week** in which the **Habit** was **Archived** on any **Day** extends the **Streak** if its target was met and otherwise leaves it unchanged.
+How long a **Habit** has been kept up without a break, up to the present. For **Weekdays**, the run of consecutive due **Days** that were **Done**; for a **Weekly target**, the run of consecutive **Weeks** whose target was met. The current **Day** or **Week** can extend a **Streak** but never breaks it before it ends. A **Week** in which the **Habit** was **Archived** on any **Day** extends the **Streak** if its target was met and otherwise leaves it unchanged. When a **Habit** switches between **Weekdays** and a **Weekly target**, its **Streak** counts only from the switch onward.
 _Avoid_: Chain, run

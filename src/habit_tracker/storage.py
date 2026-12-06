@@ -186,3 +186,8 @@ class Storage:
             (habit_id, day.isoformat(), day.isoformat()),
         ).fetchone()
         return row is not None
+
+    def delete_habit(self, habit_id: int) -> None:
+        """Delete a Habit; its settings, archive periods, Check-ins and Entries cascade."""
+        with self._db:
+            self._db.execute("DELETE FROM habits WHERE id = ?", (habit_id,))

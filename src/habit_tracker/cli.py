@@ -69,6 +69,9 @@ def _parser() -> argparse.ArgumentParser:
     restore = commands.add_parser("restore", help="bring back an Archived Habit")
     restore.add_argument("name")
 
+    delete = commands.add_parser("delete", help="permanently delete a Habit and its history")
+    delete.add_argument("name")
+
     checkin = commands.add_parser("checkin", help="record a Check-in, today unless --day is given")
     checkin.add_argument("name")
     checkin.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
@@ -185,6 +188,14 @@ def main(argv=None, *, now=None, db_path=None) -> int:
             print(tracker.archive(args.name, today))
         elif args.command == "restore":
             print(tracker.restore(args.name, today))
+        elif args.command == "delete":
+            habit_name = tracker.habit_name(args.name)
+            print(f"This permanently deletes {habit_name} and all its Check-ins and Entries.")
+            try:
+                typed = input("Type the Habit's name to confirm: ")
+            except EOFError:
+                typed = ""
+            print(tracker.delete(args.name, typed))
         elif args.command == "checkin":
             print(tracker.check_in(args.name, args.day or today, today))
         elif args.command == "uncheck":
