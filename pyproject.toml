@@ -6,9 +6,13 @@ requires-python = ">=3.11"
 
 [project.scripts]
 habit = "habit_tracker.cli:main"
+habit-web = "habit_tracker.web.__main__:main"
 
 [project.gui-scripts]
 habit-app = "habit_tracker.app:main"
+
+[tool.setuptools.package-data]
+"habit_tracker.web" = ["static/*", "static/*/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

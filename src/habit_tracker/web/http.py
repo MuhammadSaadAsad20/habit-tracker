@@ -1,0 +1,136 @@
+"""The small pieces every API route uses: Request, Reply, Context and a Routes table.
+
+A route module declares its own table and handlers:
+
+    routes = Routes()
+
+    @routes.post("/api/habits/<name>/archive")
+    def archive(request: Request, context: Context):
+        with context.open() as session:
+            return {"message": session.tracker.archive(request.params["name"], context.today())}
+
+A handler returns a JSON-able payload (sent with 200) or a `Reply` for another
+status. A `HabitError` it raises becomes 400 `{"error": message}`; `NotFound`
+becomes 404.
+"""
+
+import json
+import re
+from collections.abc import Callable, Iterator
+from contextlib import closing, contextmanager
+from dataclasses import dataclass, field
+from datetime import date, datetime
+from pathlib import Path
+from typing import Any
+from urllib.parse import parse_qs
+
+from habit_tracker.domain import HabitError, Tracker
+from habit_tracker.storage import Storage
+
+
+class NotFound(Exception):
+    """No such route or thing: answered with 404."""
+
+
+@dataclass
+class Request:
+    method: str
+    path: str
+    query: dict[str, str] = field(default_factory=dict)
+    body: Any = None
+    params: dict[str, str] = field(default_factory=dict)  # Filled from the route's <placeholders>.
+
+    @classmethod
+    def from_environ(cls, environ) -> "Request":
+        query = {key: values[-1] for key, values in parse_qs(environ.get("QUERY_STRING", "")).items()}
+        length = int(environ.get("CONTENT_LENGTH") or 0)
+        raw = environ["wsgi.input"].read(length) if length else b""
+        try:
+            body = json.loads(raw) if raw else {}
+        except ValueError:
+            raise HabitError("The request body isn't valid JSON.") from None
+        path = environ.get("PATH_INFO", "/")
+        # wsgiref hands PATH_INFO over as latin-1 decoded bytes; get the UTF-8 text back.
+        path = path.encode("latin-1").decode("utf-8", "replace")
+        return cls(environ.get("REQUEST_METHOD", "GET").upper(), path, query, body)
+
+
+@dataclass
+class Reply:
+    status: int
+    payload: Any
+
+
+@dataclass
+class Session:
+    """One request's open database: the Storage and a Tracker on it."""
+
+    storage: Storage
+    tracker: Tracker
+
+
+class Context:
+    """What every handler shares: the database path and the clock."""
+
+    def __init__(self, db_path: Path, clock: Callable[[], datetime]):
+        self.db_path = db_path
+        self.clock = clock
+
+    def now(self) -> datetime:
+        return self.clock()
+
+    def today(self) -> date:
+        return self.clock().date()
+
+    @contextmanager
+    def open(self) -> Iterator[Session]:
+        """Open the database for one request, closing it again afterwards."""
+        with closing(Storage(self.db_path)) as storage:
+            yield Session(storage, Tracker(storage))
+
+
+Handler = Callable[[Request, Context], Any]
+
+
+@dataclass
+class Route:
+    method: str
+    pattern: re.Pattern
+    handler: Handler
+
+
+class Routes:
+    """One feature's routes. Paths may hold `<name>` placeholders matching one path segment."""
+
+    def __init__(self):
+        self.routes: list[Route] = []
+
+    def add(self, method: str, path: str, handler: Handler) -> None:
+        regex = re.sub(r"<(\w+)>", r"(?P<\1>[^/]+)", path)
+        self.routes.append(Route(method, re.compile(f"^{regex}$"), handler))
+
+    def _decorator(self, method: str, path: str):
+        def register(handler: Handler) -> Handler:
+            self.add(method, path, handler)
+            return handler
+
+        return register
+
+    def get(self, path: str):
+        return self._decorator("GET", path)
+
+    def post(self, path: str):
+        return self._decorator("POST", path)
+
+    def patch(self, path: str):
+        return self._decorator("PATCH", path)
+
+    def delete(self, path: str):
+        return self._decorator("DELETE", path)
+
+    def matching(self, path: str) -> Iterator[tuple[Route, dict[str, str]]]:
+        """Every route whose path matches, with its placeholders filled in."""
+        for route in self.routes:
+            found = route.pattern.match(path)
+            if found:
+                yield route, found.groupdict()
