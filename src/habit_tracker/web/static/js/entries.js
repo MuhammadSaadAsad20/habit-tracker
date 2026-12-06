@@ -1,7 +1,7 @@
 // Entries for measured Habits: the card's + button, the number pad, the Undo toast and the Entries sheet.
 //
 //   App.entries.button(row)            the round + button on a measured card (today.js's entryButton)
-//   App.entries.record(row)            open the number pad and record an Entry for today
+//   App.entries.record(row)            open the number pad and record an Entry for today, or for row.day (History)
 //   App.entries.list(row, day)         the sheet listing a Day's Entries, each with a remove button
 //
 // `row` is a card from GET /api/report. After a change the current tab reloads,
@@ -26,7 +26,7 @@
       emoji: row.emoji,
       chips: left > 0 ? [{label: `🎯 ${format(left)} to goal`, value: format(left)}] : [],
       submit: async (amount) => {
-        const result = await App.api.post("/api/entries", {habit: row.name, amount});
+        const result = await App.api.post("/api/entries", {habit: row.name, amount, day: row.day});
         await refresh(row);
         App.ui.toast(result.message, {action: {label: "Undo", run: () => undo(row, result.entry_id)}});
       },
@@ -66,7 +66,7 @@
         items.length
           ? el("ul", {class: "entries-list", style: {"--c": row.colour}}, items)
           : el("p", {class: "entries-empty"}, "No Entries yet. Tap + to add one ✨"),
-        day ? null : el("button", {type: "button", class: "button button-primary entries-add", style: {"--c": row.colour},
+        day && day !== row.day ? null : el("button", {type: "button", class: "button button-primary entries-add", style: {"--c": row.colour},
           onclick: () => { sheet.close(); record(row); }}, `＋ Add ${row.unit || "an Entry"}`));
     };
     await draw();
@@ -131,7 +131,7 @@
       const [done, due] = count ? count.textContent.split("/") : [];
       if (done && done === due) {
         App.ui.confetti();
-        App.ui.cheer("All done today!");
+        App.ui.cheer(App.current === "today" ? "All done today!" : "All done that day!");
       }
     }
   }

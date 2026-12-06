@@ -82,11 +82,23 @@ class Context:
     def today(self) -> date:
         return self.clock().date()
 
+    def day(self, text) -> date:
+        """The Day a request names as YYYY-MM-DD (in its query or body), or today when it names none."""
+        return parse_day(text) if text else self.today()
+
     @contextmanager
     def open(self) -> Iterator[Session]:
         """Open the database for one request, closing it again afterwards."""
         with closing(Storage(self.db_path)) as storage:
             yield Session(storage, Tracker(storage))
+
+
+def parse_day(text) -> date:
+    """A YYYY-MM-DD Day, refused with the CLI's wording otherwise."""
+    try:
+        return date.fromisoformat(str(text))
+    except ValueError:
+        raise HabitError(f"{text!r} is not a date; use YYYY-MM-DD.") from None
 
 
 Handler = Callable[[Request, Context], Any]
