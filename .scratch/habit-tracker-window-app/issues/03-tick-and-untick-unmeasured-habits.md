@@ -6,9 +6,13 @@ Spec: `.scratch/habit-tracker-window-app/spec.md` (stories 16-18, 37-39)
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] View model tests: checking in makes the row **Done** and extends its **Streak**; unchecking reverses it; the status message matches the CLI's wording
-- [ ] View model tests: a measured row offers no checkbox; an error from the domain shows as an error status, not an exception
-- [ ] The window draws a checkbox only for unmeasured due rows and wires it to the view model
-- [ ] All existing tests still pass
+- [x] View model tests: checking in makes the row **Done** and extends its **Streak**; unchecking reverses it; the status message matches the CLI's wording
+- [x] View model tests: a measured row offers no checkbox; an error from the domain shows as an error status, not an exception
+- [x] The window draws a checkbox only for unmeasured due rows and wires it to the view model
+- [x] All existing tests still pass
+
+## Comments
+
+Built test-first in fa9cef1, merged in 6ec3ae5. `TodayView.check_in` / `uncheck`; the checkbox is drawn only for unmeasured due rows. Integration branch `window-app`, 159 tests green.

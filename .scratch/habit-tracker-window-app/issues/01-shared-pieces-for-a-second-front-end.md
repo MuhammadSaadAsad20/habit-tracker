@@ -6,10 +6,14 @@ Spec: `.scratch/habit-tracker-window-app/spec.md`
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Progress text and **Streak** text for a report line come from one shared function used by the CLI
-- [ ] The database location comes from one shared function used by the CLI
-- [ ] Recording an **Entry** gives the caller the new **Entry**'s id as well as its message
-- [ ] `Tracker.add_habit` refuses an empty **Weekdays** set with "Pick at least one day of the week.", covered by a test
-- [ ] Every existing CLI test passes unchanged; `habit log` and `habit report` print exactly what they did before
+- [x] Progress text and **Streak** text for a report line come from one shared function used by the CLI
+- [x] The database location comes from one shared function used by the CLI
+- [x] Recording an **Entry** gives the caller the new **Entry**'s id as well as its message
+- [x] `Tracker.add_habit` refuses an empty **Weekdays** set with "Pick at least one day of the week.", covered by a test
+- [x] Every existing CLI test passes unchanged; `habit log` and `habit report` print exactly what they did before
+
+## Comments
+
+Built test-first in 93b1376, merged in 48dce8e. `progress_text`/`streak_text` live in `report_text.py`; `storage.default_db_path()`; `Tracker.record_entry` returns `RecordedEntry(entry_id, message)`. Schedule handling later moved to `schedule.py` in the review fixes (8e8b80d). Integration branch `window-app`, 159 tests green.
