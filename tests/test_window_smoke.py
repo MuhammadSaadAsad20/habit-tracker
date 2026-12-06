@@ -1,24 +1,10 @@
 """The real Tkinter window builds, draws once and closes."""
 
-import tkinter
 from datetime import datetime
-
-import pytest
 
 from cli_helpers import run
 from habit_tracker.app import HabitWindow
 from habit_tracker.view_model import TodayView
-
-
-@pytest.fixture
-def root():
-    try:
-        root = tkinter.Tk()
-    except tkinter.TclError:
-        pytest.skip("no display available")
-    root.withdraw()
-    yield root
-    root.destroy()
 
 
 def test_the_window_draws_todays_report(root, tmp_path, capsys):

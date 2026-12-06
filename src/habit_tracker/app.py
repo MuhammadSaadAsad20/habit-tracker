@@ -7,8 +7,9 @@ view model; this module only lays out widgets and passes clicks through.
 import tkinter
 from tkinter import font, ttk
 
+from habit_tracker.add_form import AddHabitForm
 from habit_tracker.storage import default_db_path
-from habit_tracker.view_model import Row, TodayView
+from habit_tracker.view_model import AddForm, Row, TodayView
 
 NO_HABITS_YET = "No habits yet"
 GREY = "grey50"
@@ -33,9 +34,8 @@ class HabitWindow:
         self.heading = ttk.Label(root, style="Heading.TLabel")
         self.heading.grid(row=0, column=0, sticky="w", padx=12, pady=(12, 6))
 
-        # Ticket 05's add-habit button and folding form go in here.
-        self.add_form_area = ttk.Frame(root)
-        self.add_form_area.grid(row=1, column=0, sticky="ew", padx=12)
+        self.add_form = AddHabitForm(root, self._add_habit, unfolded=view.is_empty)
+        self.add_form.grid(row=1, column=0, sticky="ew", padx=12)
 
         self.report = ttk.Frame(root)
         self.report.grid(row=2, column=0, sticky="nsew", padx=12, pady=6)
@@ -51,6 +51,12 @@ class HabitWindow:
         """Call a view model action (which sets the status and refreshes), then redraw."""
         action()
         self.draw()
+
+    def _add_habit(self, form: AddForm) -> bool:
+        """The add form's submit: add the Habit, redraw, and say whether it was added."""
+        added = self.view.add_habit(form)
+        self.draw()
+        return added
 
     def draw(self) -> None:
         """Redraw everything from the view model's current state."""
