@@ -103,12 +103,26 @@ class Tracker:
             habit_name = rename
         return f"Updated {habit_name} from {today.isoformat()}."
 
-    def habit_settings(self, today: date) -> list[tuple[str, Settings]]:
-        """Each Habit with the settings in force today."""
+    def habit_settings(self, today: date) -> list[tuple[str, Settings, bool]]:
+        """Each Habit with the settings in force today and whether it is Archived."""
         return [
-            (name, self._storage.settings_on(habit_id, today))
+            (name, self._storage.settings_on(habit_id, today), self._storage.is_archived(habit_id))
             for habit_id, name in self._storage.habits()
         ]
+
+    def archive(self, name: str, today: date) -> str:
+        habit_id, habit_name = self._habit(name)
+        if self._storage.is_archived(habit_id):
+            return f"{habit_name} is already Archived."
+        self._storage.archive(habit_id, today)
+        return f"Archived {habit_name}. Restore it with: habit restore {habit_name}"
+
+    def restore(self, name: str, today: date) -> str:
+        habit_id, habit_name = self._habit(name)
+        if not self._storage.is_archived(habit_id):
+            return f"{habit_name} isn't Archived."
+        self._storage.restore(habit_id, today)
+        return f"Restored {habit_name}."
 
     def check_in(self, name: str, day: date, today: date) -> str:
         habit_id, habit_name = self._habit(name)
@@ -161,6 +175,11 @@ class Tracker:
             raise HabitError(f"{day.isoformat()} is in the future.")
         if self._storage.settings_on(habit_id, day) is None:
             raise HabitError(f"{day.isoformat()} is before {habit_name} was created.")
+        if self._storage.is_archived(habit_id) or self._storage.was_archived_on(habit_id, day):
+            raise HabitError(
+                f"{habit_name} is Archived, so it takes no records."
+                f" Restore it first with: habit restore {habit_name}"
+            )
 
     def _habit(self, name: str) -> tuple[int, str]:
         habit = self._storage.find_habit(name)
@@ -170,7 +189,7 @@ class Tracker:
 
     def _is_due(self, habit_id: int, day: date) -> bool:
         settings = self._storage.settings_on(habit_id, day)
-        if settings is None:
+        if settings is None or self._storage.was_archived_on(habit_id, day):
             return False
         if settings.weekly_target is not None:
             done_before = self._done_in_week(habit_id, day - timedelta(days=1), week_of=day)
@@ -197,6 +216,17 @@ class Tracker:
             return total > 0
         return total >= settings.daily_goal
 
+    def _week_is_partial(self, habit_id: int, monday: date, last_day: date) -> bool:
+        """Whether part of a Week was Archived or before the Habit was created."""
+        day = monday
+        while day <= last_day:
+            if self._storage.settings_on(habit_id, day) is None:
+                return True
+            if self._storage.was_archived_on(habit_id, day):
+                return True
+            day += timedelta(days=1)
+        return False
+
     def _weekly_streak(self, habit_id: int, day: date) -> int:
         """Consecutive Weeks that met the Weekly target, walking back from the given Day's Week.
 
@@ -211,7 +241,7 @@ class Tracker:
                 break  # Weeks before a switch from Weekdays; ticket 10 decides how they count.
             if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
                 streak += 1
-            elif last_day == day:
+            elif last_day == day or self._week_is_partial(habit_id, monday, last_day):
                 pass
             else:
                 break
@@ -240,6 +270,8 @@ class Tracker:
             raise HabitError(f"{day.isoformat()} is in the future.")
         report = DailyReport(day, due=[], not_due=[])
         for habit_id, name in self._storage.habits():
+            if self._storage.was_archived_on(habit_id, day):
+                continue
             settings = self._storage.settings_on(habit_id, day)
             weekly = settings is not None and settings.weekly_target is not None
             line = ReportLine(

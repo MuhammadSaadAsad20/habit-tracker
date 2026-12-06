@@ -26,6 +26,11 @@ CREATE TABLE IF NOT EXISTS checkins (
     day TEXT NOT NULL,
     PRIMARY KEY (habit_id, day)
 );
+CREATE TABLE IF NOT EXISTS archive_periods (
+    habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+    from_day TEXT NOT NULL,
+    to_day TEXT
+);
 CREATE TABLE IF NOT EXISTS entries (
     id INTEGER PRIMARY KEY,
     habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
@@ -151,3 +156,33 @@ class Storage:
         with self._db:
             cursor = self._db.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
         return cursor.rowcount > 0
+
+    def archive(self, habit_id: int, day: date) -> None:
+        """Start an archive period on a Day; it stays open until restored."""
+        with self._db:
+            self._db.execute(
+                "INSERT INTO archive_periods (habit_id, from_day) VALUES (?, ?)",
+                (habit_id, day.isoformat()),
+            )
+
+    def restore(self, habit_id: int, day: date) -> None:
+        """Close the open archive period: archived through the Day before this one."""
+        with self._db:
+            self._db.execute(
+                "UPDATE archive_periods SET to_day = ? WHERE habit_id = ? AND to_day IS NULL",
+                (day.isoformat(), habit_id),
+            )
+
+    def is_archived(self, habit_id: int) -> bool:
+        row = self._db.execute(
+            "SELECT 1 FROM archive_periods WHERE habit_id = ? AND to_day IS NULL", (habit_id,)
+        ).fetchone()
+        return row is not None
+
+    def was_archived_on(self, habit_id: int, day: date) -> bool:
+        row = self._db.execute(
+            "SELECT 1 FROM archive_periods WHERE habit_id = ? AND from_day <= ?"
+            " AND (to_day IS NULL OR ? < to_day)",
+            (habit_id, day.isoformat(), day.isoformat()),
+        ).fetchone()
+        return row is not None

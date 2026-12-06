@@ -64,6 +64,11 @@ def _parser() -> argparse.ArgumentParser:
 
     commands.add_parser("list", help="list your Habits and their settings")
 
+    archive = commands.add_parser("archive", help="set a Habit aside, keeping its history")
+    archive.add_argument("name")
+    restore = commands.add_parser("restore", help="bring back an Archived Habit")
+    restore.add_argument("name")
+
     checkin = commands.add_parser("checkin", help="record a Check-in, today unless --day is given")
     checkin.add_argument("name")
     checkin.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
@@ -127,8 +132,14 @@ def _print_list(habits) -> None:
         print("No Habits yet. Add one with: habit add NAME")
         return
     print("Habits")
-    for name, settings in habits:
-        print(f"  {name}  {_describe(settings)}")
+    for name, settings, archived in habits:
+        if not archived:
+            print(f"  {name}  {_describe(settings)}")
+    archived_habits = [(name, settings) for name, settings, archived in habits if archived]
+    if archived_habits:
+        print("Archived")
+        for name, settings in archived_habits:
+            print(f"  {name}  {_describe(settings)}")
 
 
 def _print_report(report: DailyReport) -> None:
@@ -170,6 +181,10 @@ def main(argv=None, *, now=None, db_path=None) -> int:
             print(tracker.edit(args.name, today, weekdays, args.weekly, unit, goal, args.rename))
         elif args.command == "list":
             _print_list(tracker.habit_settings(today))
+        elif args.command == "archive":
+            print(tracker.archive(args.name, today))
+        elif args.command == "restore":
+            print(tracker.restore(args.name, today))
         elif args.command == "checkin":
             print(tracker.check_in(args.name, args.day or today, today))
         elif args.command == "uncheck":
