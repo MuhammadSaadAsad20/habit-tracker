@@ -37,12 +37,16 @@ class Tracker:
         else:
             self._storage.add_habit(name, today, "".join(str(d) for d in sorted(weekdays)))
 
-    def check_in(self, name: str, day: date) -> str:
+    def check_in(self, name: str, day: date, today: date) -> str:
         habit_id, habit_name = self._habit(name)
+        if day > today:
+            raise HabitError(f"{day.isoformat()} is in the future.")
+        if self._storage.weekdays_on(habit_id, day) is None:
+            raise HabitError(f"{day.isoformat()} is before {habit_name} was created.")
         if self._storage.has_checkin(habit_id, day):
             return f"{habit_name} was already checked in on {day.isoformat()}."
         self._storage.add_checkin(habit_id, day)
-        return f"Checked in {habit_name}."
+        return f"Checked in {habit_name} on {day.isoformat()}."
 
     def _habit(self, name: str) -> tuple[int, str]:
         habit = self._storage.find_habit(name)
@@ -70,7 +74,9 @@ class Tracker:
             day -= timedelta(days=1)
         return streak
 
-    def daily_report(self, day: date) -> DailyReport:
+    def daily_report(self, day: date, today: date) -> DailyReport:
+        if day > today:
+            raise HabitError(f"{day.isoformat()} is in the future.")
         report = DailyReport(day, due=[], not_due=[])
         for habit_id, name in self._storage.habits():
             line = ReportLine(

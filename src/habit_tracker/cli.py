@@ -3,7 +3,7 @@
 import argparse
 import os
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 from habit_tracker.domain import DailyReport, HabitError, Tracker
@@ -23,6 +23,13 @@ def _weekdays(text: str) -> set[int]:
     return days
 
 
+def _day(text: str) -> date:
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a date; use YYYY-MM-DD") from None
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="habit", description="Track your Habits.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -31,10 +38,12 @@ def _parser() -> argparse.ArgumentParser:
     add.add_argument("name")
     add.add_argument("--days", type=_weekdays, help="Weekdays it is due, e.g. mon,wed,fri")
 
-    checkin = commands.add_parser("checkin", help="record a Check-in for today")
+    checkin = commands.add_parser("checkin", help="record a Check-in, today unless --day is given")
     checkin.add_argument("name")
+    checkin.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
 
-    commands.add_parser("report", help="show today's Daily Report")
+    report = commands.add_parser("report", help="show the Daily Report, today unless --day is given")
+    report.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
     return parser
 
 
@@ -77,9 +86,9 @@ def main(argv=None, *, now=None, db_path=None) -> int:
             tracker.add_habit(args.name, today, args.days)
             print(f"Added {args.name}.")
         elif args.command == "checkin":
-            print(tracker.check_in(args.name, today))
+            print(tracker.check_in(args.name, args.day or today, today))
         elif args.command == "report":
-            _print_report(tracker.daily_report(today))
+            _print_report(tracker.daily_report(args.day or today, today))
         return 0
     except HabitError as error:
         print(error, file=sys.stderr)
