@@ -6,6 +6,7 @@ import pytest
 
 from habit_tracker.domain import HabitError, ReportLine, Tracker
 from habit_tracker.report_text import progress_text, streak_text
+from habit_tracker.schedule import ScheduleChoice, chosen_schedule, parse_weekdays
 from habit_tracker.storage import Storage, default_db_path
 
 MONDAY = date(2027, 1, 4)
@@ -80,3 +81,28 @@ def test_database_location_falls_back_to_the_home_folder(tmp_path, monkeypatch):
     monkeypatch.setenv("USERPROFILE", str(tmp_path))
 
     assert default_db_path() == tmp_path / ".habit-tracker.db"
+
+
+def test_adding_a_habit_says_it_was_added(tracker):
+    assert tracker.add_habit("  Read ", MONDAY) == "Added Read."
+
+
+@pytest.mark.parametrize(
+    "choice, expected",
+    [
+        (ScheduleChoice.EVERY_DAY, (None, None)),
+        (ScheduleChoice.ON_THESE_WEEKDAYS, ({1, 3}, None)),
+        (ScheduleChoice.WEEKLY_TARGET, (None, 3)),
+    ],
+)
+def test_each_schedule_choice_keeps_only_its_own_setting(choice, expected):
+    assert chosen_schedule(choice, {1, 3}, 3) == expected
+
+
+def test_weekdays_are_read_from_day_names():
+    assert parse_weekdays("Mon, wednesday,fri") == {0, 2, 4}
+
+
+def test_a_word_that_is_not_a_day_is_refused():
+    with pytest.raises(ValueError, match=r"^'funday' is not a day of the week$"):
+        parse_weekdays("mon,funday")

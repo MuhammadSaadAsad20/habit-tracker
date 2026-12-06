@@ -34,7 +34,7 @@ class HabitWindow:
         self.heading = ttk.Label(root, style="Heading.TLabel")
         self.heading.grid(row=0, column=0, sticky="w", padx=12, pady=(12, 6))
 
-        self.add_form = AddHabitForm(root, self._add_habit, unfolded=view.is_empty)
+        self.add_form = AddHabitForm(root, lambda: self.run_action(view.toggle_add_form), self._add_habit)
         self.add_form.grid(row=1, column=0, sticky="ew", padx=12)
 
         self.report = ttk.Frame(root)
@@ -48,7 +48,7 @@ class HabitWindow:
         self.draw()
 
     def run_action(self, action) -> None:
-        """Call a view model action (which sets the status and refreshes), then redraw."""
+        """Call a view model action, then redraw from its new state."""
         action()
         self.draw()
 
@@ -61,6 +61,7 @@ class HabitWindow:
     def draw(self) -> None:
         """Redraw everything from the view model's current state."""
         self.heading.configure(text=self.view.heading)
+        self.add_form.show(self.view.add_form_open)
         for widget in self.report.winfo_children():
             widget.destroy()
         if self.view.is_empty:
@@ -92,15 +93,15 @@ class HabitWindow:
         label.grid(row=grid_row, column=0, columnspan=5, sticky="w", pady=pady)
 
     def _draw_unmeasured_row(self, grid_row: int, row: Row) -> None:
-        """A due Habit without a Unit: ticking its checkbox checks in, unticking unchecks."""
-        ticked = tkinter.BooleanVar(self.report, value=row.done)
+        """A due Habit without a Unit: checking its checkbox checks in, clearing it unchecks."""
+        checked = tkinter.BooleanVar(self.report, value=row.done)
 
         def toggle() -> None:
-            action = self.view.check_in if ticked.get() else self.view.uncheck
+            action = self.view.check_in if checked.get() else self.view.uncheck
             self.run_action(lambda: action(row.name))
 
-        checkbox = ttk.Checkbutton(self.report, variable=ticked, command=toggle)
-        checkbox.ticked = ticked  # keep the variable alive as long as the checkbox
+        checkbox = ttk.Checkbutton(self.report, variable=checked, command=toggle)
+        checkbox.checked = checked  # keep the variable alive as long as the checkbox
         checkbox.grid(row=grid_row, column=MARKER, sticky="w", padx=(0, 12), pady=1)
         self._draw_row_text(grid_row, row)
 
@@ -109,23 +110,16 @@ class HabitWindow:
         self._label(grid_row, MARKER, "[x]" if row.done else "[ ]")
         self._draw_row_text(grid_row, row)
         amount = ttk.Entry(self.report, width=8)
-        amount.habit_name = row.name
+        amount.insert(0, row.typed_amount)
         amount.grid(row=grid_row, column=CONTROLS, sticky="w", pady=1)
-        add = ttk.Button(self.report, text="Add", width=5, command=lambda: self._log(row.name, amount))
+
+        def record_entry() -> None:
+            typed = amount.get()
+            self.run_action(lambda: self.view.record_entry(row.name, typed))
+
+        add = ttk.Button(self.report, text="Add", width=5, command=record_entry)
         add.grid(row=grid_row, column=CONTROLS + 1, sticky="w", padx=(4, 0), pady=1)
-        amount.bind("<Return>", lambda event: self._log(row.name, amount))
-
-    def _log(self, name: str, amount: ttk.Entry) -> None:
-        """Log the typed amount. A redraw rebuilds the row, so the box only keeps text on error."""
-        typed = amount.get()
-        self.run_action(lambda: self.view.log(name, typed))
-        if self.view.status_is_error:
-            self._refill_amount_box(name, typed)
-
-    def _refill_amount_box(self, name: str, typed: str) -> None:
-        for widget in self.report.grid_slaves(column=CONTROLS):
-            if isinstance(widget, ttk.Entry) and getattr(widget, "habit_name", None) == name:
-                widget.insert(0, typed)
+        amount.bind("<Return>", lambda event: record_entry())
 
     def _draw_not_due_row(self, grid_row: int, row: Row) -> None:
         done = " (Done)" if row.done else ""
@@ -145,13 +139,10 @@ class HabitWindow:
     def _on_focus_in(self, event) -> None:
         """Reload when the window regains focus, redrawing only if something changed.
 
-        The event arrives for whichever widget takes focus, so it also fires when
-        focus moves inside the window; redrawing only on change keeps that cheap
-        and keeps a half-typed amount box from being wiped.
+        A binding on the window also gets the focus moves between its own widgets;
+        those are ignored, so clicking into an amount box never reloads or redraws.
         """
-        before = (self.view.heading, self.view.due, self.view.not_due)
-        self.view.refresh()
-        if (self.view.heading, self.view.due, self.view.not_due) != before:
+        if event.widget is self.root and self.view.refresh():
             self.draw()
 
     def _style(self) -> None:

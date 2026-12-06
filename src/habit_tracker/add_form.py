@@ -1,84 +1,55 @@
 """The window's folding "Add habit" form: ttk widgets that fill in an AddForm.
 
-It holds no rules: what to show comes from the Schedule choice and the Unit box,
-and whether the input is acceptable is decided by the view model.
+It holds no rules: whether it is open comes from the TodayView, which fields to
+show and enable come from the AddForm, and whether the input is acceptable is
+decided by the view model.
 """
 
 import tkinter
 from collections.abc import Callable
 from tkinter import ttk
 
-from habit_tracker.view_model import DAYS_A_WEEK, EVERY_DAY, ON_THESE_WEEKDAYS, AddForm
-
-DAY_LABELS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-SCHEDULE_CHOICES = (
-    (EVERY_DAY, "Every day"),
-    (ON_THESE_WEEKDAYS, "On these weekdays"),
-    (DAYS_A_WEEK, "N days a week"),
-)
+from habit_tracker.schedule import DAY_NAMES, ScheduleChoice
+from habit_tracker.view_model import AddForm
 
 
 class AddHabitForm(ttk.Frame):
-    """An "Add habit" button that unfolds and folds the form below it.
+    """An "Add habit" button with the form below it, shown while show(True) says so.
 
-    `on_submit` gets the form as entered and returns whether the Habit was added;
-    on success the form clears and folds, otherwise it stays as typed.
+    `on_toggle` is the button's action. `on_submit` gets the form as entered and
+    returns whether the Habit was added; on success the form clears, otherwise it
+    stays as typed.
     """
 
-    def __init__(self, parent, on_submit: Callable[[AddForm], bool], *, unfolded: bool):
+    def __init__(self, parent, on_toggle: Callable[[], None], on_submit: Callable[[AddForm], bool]):
         super().__init__(parent)
         self._on_submit = on_submit
         self.columnconfigure(0, weight=1)
-        ttk.Button(self, text="Add habit", command=self.toggle).grid(row=0, column=0, sticky="w")
+        ttk.Button(self, text="Add habit", command=on_toggle).grid(row=0, column=0, sticky="w")
 
         self.name = tkinter.StringVar(self)
-        self.schedule = tkinter.StringVar(self, EVERY_DAY)
-        self.days = [tkinter.BooleanVar(self) for _ in DAY_LABELS]
+        self.schedule = tkinter.StringVar(self)
+        self.days = [tkinter.BooleanVar(self) for _ in DAY_NAMES]
         self.weekly_target = tkinter.StringVar(self)
         self.unit = tkinter.StringVar(self)
         self.daily_goal = tkinter.StringVar(self)
 
         self.body = ttk.Frame(self)
         self._build_body()
-        self.schedule.trace_add("write", lambda *_: self._show_schedule_fields())
-        self.unit.trace_add("write", lambda *_: self._enable_goal())
-        self._show_schedule_fields()
-        self._enable_goal()
-        if unfolded:
-            self.unfold()
+        self.schedule.trace_add("write", lambda *_: self._follow_form())
+        self.unit.trace_add("write", lambda *_: self._follow_form())
+        self._fill(AddForm())
 
-    @property
-    def unfolded(self) -> bool:
-        return bool(self.body.winfo_manager())
-
-    @property
-    def weekdays_shown(self) -> bool:
-        return bool(self.weekdays_box.winfo_manager())
-
-    @property
-    def weekly_target_shown(self) -> bool:
-        return bool(self.weekly_target_box.winfo_manager())
-
-    @property
-    def goal_enabled(self) -> bool:
-        return not self.goal_entry.instate(["disabled"])
-
-    def toggle(self) -> None:
-        if self.unfolded:
-            self.fold()
+    def show(self, is_open: bool) -> None:
+        """Unfold the form below the button, or fold it away."""
+        if is_open:
+            self.body.grid(row=1, column=0, sticky="ew", pady=(6, 0))
         else:
-            self.unfold()
+            self.body.grid_remove()
 
     def submit(self) -> None:
         if self._on_submit(self._entered()):
-            self._clear()
-            self.fold()
-
-    def unfold(self) -> None:
-        self.body.grid(row=1, column=0, sticky="ew", pady=(6, 0))
-
-    def fold(self) -> None:
-        self.body.grid_remove()
+            self._fill(AddForm())
 
     def _build_body(self) -> None:
         body = self.body
@@ -88,13 +59,13 @@ class AddHabitForm(ttk.Frame):
         ttk.Label(body, text="Schedule").grid(row=1, column=0, sticky="w", padx=(0, 8))
         choices = ttk.Frame(body)
         choices.grid(row=1, column=1, sticky="w")
-        for value, text in SCHEDULE_CHOICES:
-            button = ttk.Radiobutton(choices, text=text, value=value, variable=self.schedule)
+        for choice in ScheduleChoice:
+            button = ttk.Radiobutton(choices, text=choice.value, value=choice.name, variable=self.schedule)
             button.pack(side="left", padx=(0, 8))
 
         self.weekdays_box = ttk.Frame(body)
-        for day, (label, var) in enumerate(zip(DAY_LABELS, self.days)):
-            ttk.Checkbutton(self.weekdays_box, text=label, variable=var).grid(row=0, column=day, padx=(0, 4))
+        for day, (name, var) in enumerate(zip(DAY_NAMES, self.days)):
+            ttk.Checkbutton(self.weekdays_box, text=name.title(), variable=var).grid(row=0, column=day, padx=(0, 4))
 
         self.weekly_target_box = ttk.Frame(body)
         ttk.Label(self.weekly_target_box, text="Days a week").pack(side="left", padx=(0, 8))
@@ -115,26 +86,30 @@ class AddHabitForm(ttk.Frame):
     def _entered(self) -> AddForm:
         return AddForm(
             name=self.name.get(),
-            schedule=self.schedule.get(),
+            schedule=ScheduleChoice[self.schedule.get()],
             weekdays=frozenset(day for day, var in enumerate(self.days) if var.get()),
             weekly_target=self.weekly_target.get(),
             unit=self.unit.get(),
             daily_goal=self.daily_goal.get(),
         )
 
-    def _clear(self) -> None:
-        self.schedule.set(EVERY_DAY)
-        for var in (self.name, self.weekly_target, self.unit, self.daily_goal):
-            var.set("")
-        for var in self.days:
-            var.set(False)
+    def _fill(self, form: AddForm) -> None:
+        self.name.set(form.name)
+        self.schedule.set(form.schedule.name)
+        for day, var in enumerate(self.days):
+            var.set(day in form.weekdays)
+        self.weekly_target.set(form.weekly_target)
+        self.unit.set(form.unit)
+        self.daily_goal.set(form.daily_goal)
 
-    def _show_schedule_fields(self) -> None:
-        for box, choice in ((self.weekdays_box, ON_THESE_WEEKDAYS), (self.weekly_target_box, DAYS_A_WEEK)):
-            if self.schedule.get() == choice:
+    def _follow_form(self) -> None:
+        """Show the chosen Schedule's fields; enable the Daily goal only with a Unit, else empty it."""
+        form = self._entered()
+        for box, shown in ((self.weekdays_box, form.shows_weekdays), (self.weekly_target_box, form.shows_weekly_target)):
+            if shown:
                 box.grid(row=2, column=1, sticky="w", pady=2)
             else:
                 box.grid_remove()
-
-    def _enable_goal(self) -> None:
-        self.goal_entry.state(["!disabled"] if self.unit.get().strip() else ["disabled"])
+        if self.daily_goal.get() != form.daily_goal_box:
+            self.daily_goal.set(form.daily_goal_box)
+        self.goal_entry.state(["!disabled"] if form.goal_enabled else ["disabled"])
