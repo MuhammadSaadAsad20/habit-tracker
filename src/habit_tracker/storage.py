@@ -48,7 +48,14 @@ CREATE TABLE IF NOT EXISTS entries (
     time TEXT,
     quantity REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS habit_looks (
+    habit_id INTEGER PRIMARY KEY REFERENCES habits(id) ON DELETE CASCADE,
+    colour TEXT,
+    emoji TEXT
+);
 """
+# habit_looks is the web app's: a Habit's chosen card colour and emoji (NULL: not chosen).
+# Neither the domain nor the CLI reads it.
 
 ALL_WEEKDAYS = "0123456"
 
@@ -215,6 +222,21 @@ class Storage:
             (habit_id, day.isoformat(), day.isoformat()),
         ).fetchone()
         return row is not None
+
+    def chosen_look(self, habit_id: int) -> tuple[str | None, str | None]:
+        """The colour and emoji chosen for a Habit in the web app; None for each not chosen."""
+        row = self._db.execute(
+            "SELECT colour, emoji FROM habit_looks WHERE habit_id = ?", (habit_id,)
+        ).fetchone()
+        return tuple(row) if row else (None, None)
+
+    def set_look(self, habit_id: int, colour: str | None, emoji: str | None) -> None:
+        """Choose a Habit's colour and emoji; None leaves that one to its default."""
+        with self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO habit_looks (habit_id, colour, emoji) VALUES (?, ?, ?)",
+                (habit_id, colour, emoji),
+            )
 
     def delete_habit(self, habit_id: int) -> None:
         """Delete a Habit; its settings, archive periods, Check-ins and Entries cascade."""

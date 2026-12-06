@@ -5,7 +5,7 @@ from datetime import date
 from habit_tracker.domain import ReportLine
 from habit_tracker.report_text import progress_text, streak_text
 from habit_tracker.web.http import Context, Request, Routes, Session
-from habit_tracker.web.looks import default_look
+from habit_tracker.web.looks import look_of
 
 routes = Routes()
 
@@ -35,7 +35,7 @@ def get_report(request: Request, context: Context):
 def card(session: Session, line: ReportLine) -> dict:
     """One Habit's card: its Daily Report line, worded as the CLI words it, and its looks."""
     habit = session.storage.find_habit(line.name)
-    look = default_look(habit.id)
+    look = look_of(session.storage, habit.id)
     return {
         "name": line.name,
         "done": line.done,
