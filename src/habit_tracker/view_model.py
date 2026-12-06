@@ -22,6 +22,23 @@ class Row:
     streak: str
 
 
+EVERY_DAY = "every day"
+ON_THESE_WEEKDAYS = "on these weekdays"
+DAYS_A_WEEK = "days a week"
+
+
+@dataclass(frozen=True)
+class AddForm:
+    """The add form's fields as entered: text boxes as text, weekdays as 0 (Mon) to 6 (Sun)."""
+
+    name: str
+    schedule: str = EVERY_DAY
+    weekdays: frozenset[int] = frozenset()
+    weekly_target: str = ""
+    unit: str = ""
+    daily_goal: str = ""
+
+
 class TodayView:
     """Today's Daily Report for the window, re-read on every refresh()."""
 
@@ -54,6 +71,20 @@ class TodayView:
         self.status = message
         self.status_is_error = error
 
+    def add_habit(self, form: AddForm) -> bool:
+        """Add a Habit from the add form; return whether it was added."""
+
+        def add(tracker: Tracker, now: datetime) -> str:
+            weekdays = set(form.weekdays) if form.schedule == ON_THESE_WEEKDAYS else None
+            target = _weekly_target(form.weekly_target) if form.schedule == DAYS_A_WEEK else None
+            unit = form.unit.strip() or None
+            goal = _daily_goal(form.daily_goal) if unit else None
+            tracker.add_habit(form.name, now.date(), weekdays, unit, goal, target)
+            return f"Added {form.name.strip()}."
+
+        self._act(add)
+        return not self.status_is_error
+
     def _act(self, action: Callable[[Tracker, datetime], str]) -> None:
         """Run one user action: show its message (or its HabitError in red), then refresh.
 
@@ -69,6 +100,24 @@ class TodayView:
         else:
             self.set_status(message)
         self.refresh()
+
+
+def _weekly_target(text: str) -> int:
+    """The Weekly target box as a number; text that isn't one gets the domain's range message."""
+    try:
+        return int(text)
+    except ValueError:
+        raise HabitError("A Weekly target must be between 1 and 7.") from None
+
+
+def _daily_goal(text: str) -> float | None:
+    """The Daily goal box as a number, or None when blank."""
+    if not text.strip():
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        raise HabitError("A Daily goal must be a number greater than zero.") from None
 
 
 def _row(line: ReportLine) -> Row:
