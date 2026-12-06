@@ -2,7 +2,7 @@
 //
 // The API words everything (progress, streak, counter); this file only draws it.
 // Extension points:
-//   - checkButton(row): the round done marker on an unmeasured card (ticket 02 makes it tap to check in/out)
+//   - checkButton(row): the round button on an unmeasured card; tap to check in, tap again to uncheck
 //   - entryButton(row): the control on a measured card (ticket 03 adds the + button and number pad)
 //   - App.today.card(row) and App.today.cards(rows) are shared with History (ticket 06)
 
@@ -20,6 +20,7 @@
       App.ui.error(err);
       return;
     }
+    panel.classList.remove("is-settled");
     panel.replaceChildren(...draw(report));
   }
 
@@ -107,9 +108,61 @@
       el("div", {class: "habit-action"}, row.measured ? entryButton(row) : checkButton(row)));
   }
 
-  // Ticket 02: make this a button that checks in or out.
+  // Tap to check in, tap again to uncheck (ticket 02).
   function checkButton(row) {
-    return el("span", {class: "check-circle", role: "img", "aria-label": row.done ? "Done" : "Not done yet"}, "✓");
+    return el("button", {
+      type: "button",
+      class: "check-circle check-button",
+      "aria-pressed": row.done ? "true" : "false",
+      "aria-label": row.done ? `${row.name} is done. Tap to undo.` : `Check in ${row.name}`,
+      onclick: (event) => toggle(row, event.currentTarget),
+    }, "✓");
+  }
+
+  async function toggle(row, button) {
+    if (button.disabled) return;
+    const panel = button.closest(".tab-panel");
+    const cardNode = button.closest(".habit-card");
+    const before = panel.querySelector(".ring-fill");
+    const fromOffset = before ? before.getAttribute("stroke-dashoffset") : null;
+    const checking = !row.done;
+    button.disabled = true;
+    App.ui.buzz();
+    cardNode.classList.toggle("is-done", checking);  // look done at once; the reply confirms it
+    if (checking) {
+      const box = button.getBoundingClientRect();
+      App.ui.confetti({x: box.left + box.width / 2, y: box.top + box.height / 2, count: 18, power: 0.9});
+    }
+    let reply;
+    try {
+      reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit: row.name});
+    } catch (err) {
+      cardNode.classList.toggle("is-done", !checking);
+      button.disabled = false;
+      App.ui.error(err);
+      return;
+    }
+    settle(panel, reply.report, row.name, fromOffset);
+    App.ui.toast(reply.message);
+    if (checking && reply.report.all_done) {
+      App.ui.confetti();
+      App.ui.cheer("All done today!");
+    }
+  }
+
+  // Redraw after a tap without replaying the cards' entrance; pop the tapped card and sweep the ring.
+  function settle(panel, report, name, fromOffset) {
+    panel.classList.add("is-settled");
+    panel.replaceChildren(...draw(report));
+    const changed = [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habit === name);
+    if (changed) changed.classList.add("just-changed");
+    const fill = panel.querySelector(".ring-fill");
+    if (fill && fromOffset !== null) {
+      const target = fill.getAttribute("stroke-dashoffset");
+      fill.setAttribute("stroke-dashoffset", fromOffset);
+      fill.getBoundingClientRect();  // apply the old offset first so the change animates
+      requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", target));
+    }
   }
 
   // Ticket 03: the + button that opens the number pad.
