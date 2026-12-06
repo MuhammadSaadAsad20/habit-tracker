@@ -132,3 +132,15 @@ def test_the_status_line_starts_blank_and_shows_the_latest_message(view):
     view.set_status("Checked in Meditate on 2027-01-04.")
 
     assert (view.status, view.status_is_error) == ("Checked in Meditate on 2027-01-04.", False)
+
+
+def test_refresh_says_whether_anything_changed(view, cli, clock):
+    cli("add Meditate")
+    assert view.refresh() is True
+    assert view.refresh() is False
+
+    cli("checkin Meditate")
+    assert view.refresh() is True
+
+    clock.now = datetime(2027, 1, 5, 0, 1)
+    assert view.refresh() is True

@@ -7,20 +7,15 @@ from pathlib import Path
 
 from habit_tracker.domain import KEEP, DailyReport, HabitError, Tracker
 from habit_tracker.report_text import progress_text, streak_text
+from habit_tracker.schedule import describe, parse_weekdays
 from habit_tracker.storage import Storage, default_db_path
 
 
-DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-
-
 def _weekdays(text: str) -> set[int]:
-    days = set()
-    for part in text.split(","):
-        name = part.strip().lower()[:3]
-        if name not in DAY_NAMES:
-            raise argparse.ArgumentTypeError(f"{part!r} is not a day of the week")
-        days.add(DAY_NAMES.index(name))
-    return days
+    try:
+        return parse_weekdays(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
 
 
 def _day(text: str) -> date:
@@ -110,20 +105,6 @@ def _amount(line) -> str:
     return f"  {progress}" if progress else ""
 
 
-def _describe(settings) -> str:
-    if settings.is_weekly:
-        text = f"Weekly target {settings.weekly_target}"
-    elif settings.is_daily:
-        text = "daily"
-    else:
-        text = ", ".join(DAY_NAMES[int(d)].title() for d in settings.weekdays)
-    if settings.unit is not None:
-        text += f"  in {settings.unit}"
-    if settings.daily_goal is not None:
-        text += f", Daily goal {settings.daily_goal:g}"
-    return text
-
-
 NO_HABITS_YET = "No Habits yet. Add one with: habit add NAME"
 
 
@@ -136,7 +117,7 @@ def _print_list(habits) -> None:
         if section or not want_archived:
             print(heading)
         for name, settings in section:
-            print(f"  {name}  {_describe(settings)}")
+            print(f"  {name}  {describe(settings)}")
 
 
 def _print_report(report: DailyReport) -> None:
@@ -167,8 +148,7 @@ def main(argv=None, *, now=None, db_path=None) -> int:
     try:
         tracker = Tracker(storage)
         if args.command == "add":
-            tracker.add_habit(args.name, today, args.days, args.unit, args.goal, args.weekly)
-            print(f"Added {args.name.strip()}.")
+            print(tracker.add_habit(args.name, today, args.days, args.unit, args.goal, args.weekly))
         elif args.command == "edit":
             weekdays = set(range(7)) if args.daily else args.days
             unit = None if args.no_unit else (KEEP if args.unit is None else args.unit)

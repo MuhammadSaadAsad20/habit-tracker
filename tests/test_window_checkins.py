@@ -1,4 +1,4 @@
-"""Ticking and unticking unmeasured Habits in the window, through the view model."""
+"""Checking in and unchecking unmeasured Habits in the window, through the view model."""
 
 from datetime import datetime
 
@@ -66,13 +66,13 @@ def test_an_error_from_the_domain_shows_in_the_status_line_instead_of_raising(vi
     assert view.is_empty
 
 
-def test_only_unmeasured_rows_offer_a_checkbox(view, cli):
+def test_rows_say_whether_the_habit_is_measured(view, cli):
     cli("add Meditate")
     cli("add Read --unit pages --goal 20")
 
     view.refresh()
 
-    assert [(row.name, row.has_checkbox) for row in view.due] == [
-        ("Meditate", True),
-        ("Read", False),
+    assert [(row.name, row.measured) for row in view.due] == [
+        ("Meditate", False),
+        ("Read", True),
     ]

@@ -14,6 +14,7 @@ def default_db_path() -> Path:
         return Path(from_env)
     return Path.home() / ".habit-tracker.db"
 
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS habits (
     id INTEGER PRIMARY KEY,

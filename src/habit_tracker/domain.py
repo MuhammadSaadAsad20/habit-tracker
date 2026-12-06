@@ -85,7 +85,8 @@ class Tracker:
         unit: str | None = None,
         daily_goal: float | None = None,
         weekly_target: int | None = None,
-    ) -> None:
+    ) -> str:
+        """Add a Habit from today on and say so."""
         name = _clean_name(name)
         self._check_name_free(name)
         if weekly_target is not None and weekdays is not None:
@@ -96,6 +97,7 @@ class Tracker:
         settings = Settings(days, unit, daily_goal, weekly_target)
         _check_settings(settings)
         self._storage.add_habit(name, today, settings)
+        return f"Added {name}."
 
     def edit(
         self,
