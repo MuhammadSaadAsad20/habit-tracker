@@ -1,0 +1,95 @@
+/* Entries on measured cards: the + button, the tappable progress, the bump, and the Entries sheet. */
+
+.entry-plus {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0 0 3px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c);
+  color: #fff;
+  font: inherit;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--c) 45%, transparent);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.2s var(--bounce), box-shadow 0.2s;
+}
+
+.entry-plus:active { transform: scale(0.88) rotate(90deg); }
+.habit-card.is-done .entry-plus { background: #fff; color: var(--c); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12); }
+.not-due .entry-plus { width: 40px; height: 40px; font-size: 26px; }
+
+.habit-card.is-measured .habit-body { cursor: pointer; }
+
+.habit-progress.is-tappable {
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  color: color-mix(in srgb, var(--c) 70%, var(--ink));
+}
+
+.habit-progress.is-tappable::after { content: " ›"; opacity: 0.6; }
+.habit-card.is-done .habit-progress.is-tappable { background: rgba(255, 255, 255, 0.24); color: #fff; }
+
+.habit-card.is-measured .progress-bar { height: 12px; }
+
+.habit-card.is-bumped { animation: card-bump 0.5s var(--bounce); }
+
+@keyframes card-bump { 40% { transform: scale(1.04); } }
+
+/* The Entries sheet */
+
+.entries { display: grid; gap: 14px; }
+.entries-day { margin: -6px 0 0; font-weight: 700; color: var(--ink-soft); }
+.entries-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.entry-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--c) 10%, white);
+  animation: card-in 0.35s var(--bounce) both;
+}
+
+.entry-time {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.entry-amount { flex: 1; font-size: 18px; font-weight: 800; color: color-mix(in srgb, var(--c) 75%, var(--ink)); }
+
+.entry-remove {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  transition: background-color 0.2s, color 0.2s, transform 0.2s var(--bounce);
+}
+
+.entry-remove.is-armed { background: var(--danger); color: #fff; transform: scale(1.05); }
+
+.entries-empty { margin: 0; padding: 22px; border-radius: 18px; background: var(--bg); text-align: center; font-weight: 700; color: var(--ink-soft); }
+.entries-add { width: 100%; background: var(--c); box-shadow: 0 6px 18px color-mix(in srgb, var(--c) 40%, transparent); }

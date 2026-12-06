@@ -3,7 +3,7 @@
 // The API words everything (progress, streak, counter); this file only draws it.
 // Extension points:
 //   - checkButton(row): the round done marker on an unmeasured card (ticket 02 makes it tap to check in/out)
-//   - entryButton(row): the control on a measured card (ticket 03 adds the + button and number pad)
+//   - entryButton(row): the + button on a measured card; it and the tappable progress live in js/entries.js
 //   - App.today.card(row) and App.today.cards(rows) are shared with History (ticket 06)
 
 (function () {
@@ -94,10 +94,10 @@
     const classes = ["habit-card", row.done && "is-done", row.measured && "is-measured"].filter(Boolean).join(" ");
     return el("article", {class: classes, style: {"--c": row.colour}, dataset: {habit: row.name}},
       el("div", {class: "habit-emoji", "aria-hidden": "true"}, row.emoji),
-      el("div", {class: "habit-body"},
+      el("div", {class: "habit-body", onclick: row.measured ? () => App.entries.list(row) : null},
         el("h3", {class: "habit-name"}, row.name),
         el("div", {class: "habit-meta"},
-          row.progress ? el("span", {class: "habit-progress"}, row.progress) : null,
+          row.progress ? progressPart(row) : null,
           el("span", {class: `streak-chip${row.streak_count ? "" : " is-cold"}`},
             el("span", {class: "streak-fire", "aria-hidden": "true"}, "🔥"), row.streak)),
         row.goal_fraction === null ? null
@@ -112,9 +112,16 @@
     return el("span", {class: "check-circle", role: "img", "aria-label": row.done ? "Done" : "Not done yet"}, "✓");
   }
 
-  // Ticket 03: the + button that opens the number pad.
+  // The + button that opens the number pad (js/entries.js).
   function entryButton(row) {
-    return el("span", {class: "check-circle", role: "img", "aria-label": row.done ? "Done" : "Not done yet"}, "✓");
+    return App.entries.button(row);
+  }
+
+  // A measured card's progress opens that Day's Entries; the text is a real button for keyboards.
+  function progressPart(row) {
+    if (!row.measured) return el("span", {class: "habit-progress"}, row.progress);
+    return el("button", {type: "button", class: "habit-progress is-tappable",
+      "aria-label": `${row.progress}: show today's Entries`, onclick: (event) => { event.stopPropagation(); App.entries.list(row); }}, row.progress);
   }
 
   App.today = {card, cards};

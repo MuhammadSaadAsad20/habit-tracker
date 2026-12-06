@@ -6,6 +6,8 @@
 //   App.ui.error(err)                                                 a red toast with err.message
 //   const sheet = App.ui.sheet({title: "Add habit", content: node, onClose})  ...  sheet.close()
 //   App.ui.emptyState({art: "🌱", title, text, button: {label, run}})
+//   App.ui.numberPad({title, unit, colour, emoji, chips: [{label, value}], submit: async (text) => {...}})
+//     a sheet with a big keypad; submit gets the typed text, and a rejection keeps the sheet open
 
 (function () {
   "use strict";
@@ -43,6 +45,9 @@
       setTimeout(() => item.remove(), 200);
     };
     if (action) {
+      const life = Math.max(duration, 6000);
+      item.classList.add("has-action");
+      item.style.setProperty("--life", `${life}ms`);
       item.append(el("button", {type: "button", class: "toast-action", onclick: () => { dismiss(); action.run(); }},
         action.label));
     }
@@ -84,5 +89,80 @@
       button ? el("button", {type: "button", class: "button button-primary", onclick: button.run}, button.label) : null);
   }
 
-  App.ui = {el, toast, error, sheet, emptyState};
+  function buzz() {
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+
+  function numberPad({title, unit, colour, emoji, chips = [], submit}) {
+    let typed = "";
+    const amount = el("span", {class: "pad-amount"});
+    const display = el("div", {class: "pad-display", "aria-live": "polite"},
+      emoji ? el("span", {class: "pad-emoji", "aria-hidden": "true"}, emoji) : null,
+      amount,
+      unit ? el("span", {class: "pad-unit"}, unit) : null);
+    const addButton = el("button", {type: "button", class: "button button-primary pad-submit", onclick: () => send()},
+      "Add");
+
+    const show = () => {
+      amount.textContent = typed || "0";
+      amount.classList.toggle("is-placeholder", !typed);
+      addButton.disabled = !typed;
+      const shown = typed.replace(/\.$/, "");
+      addButton.textContent = typed ? `Add ${shown}${unit ? ` ${unit}` : ""}` : "Add";
+    };
+    const press = (key) => {
+      buzz();
+      if (key === "⌫") typed = typed.slice(0, -1);
+      else if (key === ".") { if (!typed.includes(".")) typed = (typed || "0") + "."; }
+      else if (typed.replace(".", "").length < 7) typed = typed === "0" ? key : typed + key;
+      show();
+    };
+    const shake = () => {
+      display.classList.remove("is-shaking");
+      void display.offsetWidth;  // restart the animation
+      display.classList.add("is-shaking");
+    };
+    let busy = false;
+    const send = async () => {
+      if (!typed || busy) return;
+      busy = true;
+      addButton.disabled = true;
+      try {
+        await submit(typed);
+        sheetHandle.close();
+      } catch (err) {
+        shake();
+        error(err);
+        addButton.disabled = false;
+      } finally {
+        busy = false;
+      }
+    };
+
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((key) =>
+      el("button", {type: "button", class: `pad-key${key === "⌫" ? " is-back" : ""}`,
+        "aria-label": key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key,
+        onclick: () => press(key)}, key));
+    const chipRow = chips.length
+      ? el("div", {class: "pad-chips"}, chips.map((chip) =>
+        el("button", {type: "button", class: "pad-chip", onclick: () => { typed = String(chip.value); buzz(); show(); }},
+          chip.label)))
+      : null;
+    const content = el("div", {class: "pad", style: colour ? {"--c": colour} : {}},
+      display, chipRow, el("div", {class: "pad-keys"}, keys), addButton);
+
+    const onKey = (event) => {
+      if (/^[0-9.]$/.test(event.key)) press(event.key);
+      else if (event.key === "Backspace") press("⌫");
+      else if (event.key === "Enter") send();
+      else return;
+      event.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
+    const sheetHandle = sheet({title, content, onClose: () => document.removeEventListener("keydown", onKey)});
+    show();
+    return sheetHandle;
+  }
+
+  App.ui = {el, toast, error, sheet, emptyState, numberPad};
 })();
