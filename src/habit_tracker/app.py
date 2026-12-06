@@ -86,8 +86,16 @@ class HabitWindow:
         label.grid(row=grid_row, column=0, columnspan=5, sticky="w", pady=pady)
 
     def _draw_unmeasured_row(self, grid_row: int, row: Row) -> None:
-        """A due Habit without a Unit. Ticket 03 puts its checkbox in the MARKER column."""
-        self._label(grid_row, MARKER, "[x]" if row.done else "[ ]")
+        """A due Habit without a Unit: ticking its checkbox checks in, unticking unchecks."""
+        ticked = tkinter.BooleanVar(self.report, value=row.done)
+
+        def toggle() -> None:
+            action = self.view.check_in if ticked.get() else self.view.uncheck
+            self.run_action(lambda: action(row.name))
+
+        checkbox = ttk.Checkbutton(self.report, variable=ticked, command=toggle)
+        checkbox.ticked = ticked  # keep the variable alive as long as the checkbox
+        checkbox.grid(row=grid_row, column=MARKER, sticky="w", padx=(0, 12), pady=1)
         self._draw_row_text(grid_row, row)
 
     def _draw_measured_row(self, grid_row: int, row: Row) -> None:

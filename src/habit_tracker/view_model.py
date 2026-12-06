@@ -22,6 +22,11 @@ class Row:
     progress: str
     streak: str
 
+    @property
+    def has_checkbox(self) -> bool:
+        """Whether the row is ticked by a checkbox; measured rows get an amount box instead."""
+        return not self.measured
+
 
 class TodayView:
     """Today's Daily Report for the window, re-read on every refresh()."""
@@ -54,6 +59,14 @@ class TodayView:
         """Show a message in the status line, replacing the previous one."""
         self.status = message
         self.status_is_error = error
+
+    def check_in(self, name: str) -> None:
+        """Record a Check-in for today (the checkbox being ticked)."""
+        self._act(lambda tracker, now: tracker.check_in(name, now.date(), now.date()))
+
+    def uncheck(self, name: str) -> None:
+        """Remove today's Check-in (the checkbox being unticked)."""
+        self._act(lambda tracker, now: tracker.uncheck(name, now.date()))
 
     def log(self, name: str, amount_text: str) -> None:
         """Record an Entry of the typed amount for today, at the current time."""
