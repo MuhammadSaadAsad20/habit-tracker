@@ -11,9 +11,12 @@ class ReportLine:
     name: str
     done: bool
     streak: int = 0
+    streak_in_weeks: bool = False
     unit: str | None = None
     total: float = 0
     daily_goal: float | None = None
+    weekly_target: int | None = None
+    done_this_week: int = 0
 
 
 @dataclass
@@ -38,14 +41,19 @@ class Tracker:
         weekdays: set[int] | None = None,
         unit: str | None = None,
         daily_goal: float | None = None,
+        weekly_target: int | None = None,
     ) -> None:
         existing = self._storage.find_habit(name)
         if existing is not None:
             raise HabitError(f"A Habit named {existing[1]} already exists.")
         if daily_goal is not None and unit is None:
             raise HabitError("A Daily goal needs a Unit: add --unit, e.g. --unit pages.")
+        if weekly_target is not None and weekdays is not None:
+            raise HabitError("Give a Habit Weekdays or a Weekly target, not both.")
+        if weekly_target is not None and not 1 <= weekly_target <= 7:
+            raise HabitError("A Weekly target must be between 1 and 7.")
         days = ALL_WEEKDAYS if weekdays is None else "".join(str(d) for d in sorted(weekdays))
-        self._storage.add_habit(name, today, Settings(days, unit, daily_goal))
+        self._storage.add_habit(name, today, Settings(days, unit, daily_goal, weekly_target))
 
     def check_in(self, name: str, day: date, today: date) -> str:
         habit_id, habit_name = self._habit(name)
@@ -83,7 +91,21 @@ class Tracker:
 
     def _is_due(self, habit_id: int, day: date) -> bool:
         settings = self._storage.settings_on(habit_id, day)
-        return settings is not None and str(day.weekday()) in settings.weekdays
+        if settings is None:
+            return False
+        if settings.weekly_target is not None:
+            done_before = self._done_in_week(habit_id, day - timedelta(days=1), week_of=day)
+            return done_before < settings.weekly_target
+        return str(day.weekday()) in settings.weekdays
+
+    def _done_in_week(self, habit_id: int, through: date, week_of: date) -> int:
+        """How many Days of the Week containing week_of were Done, up to and including through."""
+        day = week_of - timedelta(days=week_of.weekday())
+        done = 0
+        while day <= through:
+            done += self._is_done(habit_id, day)
+            day += timedelta(days=1)
+        return done
 
     def _is_done(self, habit_id: int, day: date) -> bool:
         if self._storage.has_checkin(habit_id, day):
@@ -95,6 +117,26 @@ class Tracker:
         if settings.daily_goal is None:
             return total > 0
         return total >= settings.daily_goal
+
+    def _weekly_streak(self, habit_id: int, day: date) -> int:
+        """Consecutive Weeks that met the Weekly target, walking back from the given Day's Week.
+
+        The given Day's Week is still under way, so it can extend the Streak but not break it.
+        """
+        streak = 0
+        monday = day - timedelta(days=day.weekday())
+        last_day = day
+        while self._storage.settings_on(habit_id, last_day) is not None:
+            target = self._storage.settings_on(habit_id, last_day).weekly_target
+            if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
+                streak += 1
+            elif last_day == day:
+                pass
+            else:
+                break
+            monday -= timedelta(weeks=1)
+            last_day = monday + timedelta(days=6)
+        return streak
 
     def _streak(self, habit_id: int, day: date) -> int:
         """Consecutive Done due Days, walking back from the given Day.
@@ -118,13 +160,17 @@ class Tracker:
         report = DailyReport(day, due=[], not_due=[])
         for habit_id, name in self._storage.habits():
             settings = self._storage.settings_on(habit_id, day)
+            weekly = settings is not None and settings.weekly_target is not None
             line = ReportLine(
                 name,
                 done=self._is_done(habit_id, day),
-                streak=self._streak(habit_id, day),
+                streak=self._weekly_streak(habit_id, day) if weekly else self._streak(habit_id, day),
+                streak_in_weeks=weekly,
                 unit=settings.unit if settings else None,
                 total=self._storage.entries_total(habit_id, day),
                 daily_goal=settings.daily_goal if settings else None,
+                weekly_target=settings.weekly_target if settings else None,
+                done_this_week=self._done_in_week(habit_id, day, week_of=day),
             )
             (report.due if self._is_due(habit_id, day) else report.not_due).append(line)
         return report

@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS habit_settings (
     weekdays TEXT NOT NULL,
     unit TEXT,
     daily_goal REAL,
+    weekly_target INTEGER,
     PRIMARY KEY (habit_id, effective_from)
 );
 CREATE TABLE IF NOT EXISTS checkins (
@@ -43,6 +44,7 @@ class Settings(NamedTuple):
     weekdays: str
     unit: str | None
     daily_goal: float | None
+    weekly_target: int | None = None
 
 
 class Storage:
@@ -61,8 +63,9 @@ class Storage:
                 (name, name.casefold(), created.isoformat()),
             )
             self._db.execute(
-                "INSERT INTO habit_settings (habit_id, effective_from, weekdays, unit, daily_goal)"
-                " VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO habit_settings"
+                " (habit_id, effective_from, weekdays, unit, daily_goal, weekly_target)"
+                " VALUES (?, ?, ?, ?, ?, ?)",
                 (cursor.lastrowid, created.isoformat(), *settings),
             )
 
@@ -77,7 +80,7 @@ class Storage:
     def settings_on(self, habit_id: int, day: date) -> Settings | None:
         """The settings in force on a Day, or None before the Habit existed."""
         row = self._db.execute(
-            "SELECT weekdays, unit, daily_goal FROM habit_settings"
+            "SELECT weekdays, unit, daily_goal, weekly_target FROM habit_settings"
             " WHERE habit_id = ? AND effective_from <= ?"
             " ORDER BY effective_from DESC LIMIT 1",
             (habit_id, day.isoformat()),

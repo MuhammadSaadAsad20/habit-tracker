@@ -46,6 +46,7 @@ def _parser() -> argparse.ArgumentParser:
     add.add_argument("--days", type=_weekdays, help="Weekdays it is due, e.g. mon,wed,fri")
     add.add_argument("--unit", help="what it is measured in, e.g. pages")
     add.add_argument("--goal", type=float, help="Daily goal, in the Unit")
+    add.add_argument("--weekly", type=int, metavar="N", help="Weekly target: Done on N Days a Week")
 
     checkin = commands.add_parser("checkin", help="record a Check-in, today unless --day is given")
     checkin.add_argument("name")
@@ -70,11 +71,14 @@ def _default_db_path() -> Path:
 
 
 def _amount(line) -> str:
-    if line.unit is None:
-        return ""
-    if line.daily_goal is None:
-        return f"  {line.total:g} {line.unit}"
-    return f"  {line.total:g}/{line.daily_goal:g} {line.unit}"
+    text = ""
+    if line.unit is not None and line.daily_goal is None:
+        text += f"  {line.total:g} {line.unit}"
+    elif line.unit is not None:
+        text += f"  {line.total:g}/{line.daily_goal:g} {line.unit}"
+    if line.weekly_target is not None:
+        text += f"  {line.done_this_week}/{line.weekly_target} this week"
+    return text
 
 
 def _print_report(report: DailyReport) -> None:
@@ -85,8 +89,9 @@ def _print_report(report: DailyReport) -> None:
     print("Due")
     for line in report.due:
         marker = "[x]" if line.done else "[ ]"
-        days = "day" if line.streak == 1 else "days"
-        print(f"  {marker} {line.name}{_amount(line)}  streak {line.streak} {days}")
+        period = "week" if line.streak_in_weeks else "day"
+        plural = "" if line.streak == 1 else "s"
+        print(f"  {marker} {line.name}{_amount(line)}  streak {line.streak} {period}{plural}")
     if report.not_due:
         print("Not due")
         for line in report.not_due:
@@ -106,7 +111,7 @@ def main(argv=None, *, now=None, db_path=None) -> int:
     try:
         tracker = Tracker(storage)
         if args.command == "add":
-            tracker.add_habit(args.name, today, args.days, args.unit, args.goal)
+            tracker.add_habit(args.name, today, args.days, args.unit, args.goal, args.weekly)
             print(f"Added {args.name}.")
         elif args.command == "checkin":
             print(tracker.check_in(args.name, args.day or today, today))

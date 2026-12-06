@@ -14,3 +14,7 @@
 - [ ] A **Weekly target** **Week** with any **Archived** **Day** extends the **Streak** if met and otherwise leaves it unchanged
 - [ ] A past `report --day` respects when the **Habit** was **Archived**
 - [ ] `list` shows **Archived** **Habits** in a separate section
+
+## Comments
+
+From ticket 05: the rule "a **Week** partly before creation extends the **Streak** if met, otherwise is skipped" has a test, but nothing can yet show it differs from breaking the **Streak**. When adding archive periods, include a test where a partial **Week** that misses its target sits between two met **Weeks**, so skipping and breaking give different **Streaks**.
