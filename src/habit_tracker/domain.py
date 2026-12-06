@@ -35,6 +35,15 @@ class RecordedEntry:
     message: str
 
 
+@dataclass(frozen=True)
+class DayEntries:
+    """A Habit's Entries on one Day: (id, "HH:MM" or None, quantity) rows, earliest first."""
+
+    habit_name: str
+    unit: str | None
+    rows: list[tuple[int, str | None, float]]
+
+
 class HabitError(Exception):
     """A user error, reported back as a one-line message."""
 
@@ -201,17 +210,22 @@ class Tracker:
         message = f"Recorded an Entry of {quantity:g} {unit} for {habit_name} on {day.isoformat()}."
         return RecordedEntry(entry_id, message)
 
-    def entries(self, name: str, day: date) -> list[str]:
-        """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
+    def day_entries(self, name: str, day: date) -> "DayEntries":
+        """A Day's Entries for a Habit: its name, its Unit that Day and each Entry's id, time and quantity."""
         habit_id, habit_name = self._habit(name)
         settings = self._storage.settings_on(habit_id, day)
-        unit = f" {settings.unit}" if settings and settings.unit else ""
-        rows = self._storage.entries_on(habit_id, day)
-        if not rows:
-            return [f"No Entries for {habit_name} on {day.isoformat()}."]
+        unit = settings.unit if settings else None
+        return DayEntries(habit_name, unit, self._storage.entries_on(habit_id, day))
+
+    def entries(self, name: str, day: date) -> list[str]:
+        """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
+        found = self.day_entries(name, day)
+        unit = f" {found.unit}" if found.unit else ""
+        if not found.rows:
+            return [f"No Entries for {found.habit_name} on {day.isoformat()}."]
         return [
             f"#{entry_id}  {at or '--:--'}  {quantity:g}{unit}"
-            for entry_id, at, quantity in rows
+            for entry_id, at, quantity in found.rows
         ]
 
     def remove_entry(self, entry_id: int) -> str:
