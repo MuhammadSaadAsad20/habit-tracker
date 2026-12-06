@@ -1,13 +1,13 @@
 """Command-line entry point for the habit tracker."""
 
 import argparse
-import os
 import sys
 from datetime import date, datetime, time
 from pathlib import Path
 
 from habit_tracker.domain import KEEP, DailyReport, HabitError, Tracker
-from habit_tracker.storage import Storage
+from habit_tracker.report_text import progress_text, streak_text
+from habit_tracker.storage import Storage, default_db_path
 
 
 DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -105,22 +105,9 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _default_db_path() -> Path:
-    from_env = os.environ.get("HABIT_TRACKER_DB")
-    if from_env:
-        return Path(from_env)
-    return Path.home() / ".habit-tracker.db"
-
-
 def _amount(line) -> str:
-    text = ""
-    if line.unit is not None and line.daily_goal is None:
-        text += f"  {line.total:g} {line.unit}"
-    elif line.unit is not None:
-        text += f"  {line.total:g}/{line.daily_goal:g} {line.unit}"
-    if line.weekly_target is not None:
-        text += f"  {line.done_this_week}/{line.weekly_target} this week"
-    return text
+    progress = progress_text(line)
+    return f"  {progress}" if progress else ""
 
 
 def _describe(settings) -> str:
@@ -160,9 +147,7 @@ def _print_report(report: DailyReport) -> None:
     print("Due")
     for line in report.due:
         marker = "[x]" if line.done else "[ ]"
-        period = "week" if line.streak_in_weeks else "day"
-        plural = "" if line.streak == 1 else "s"
-        print(f"  {marker} {line.name}{_amount(line)}  streak {line.streak} {period}{plural}")
+        print(f"  {marker} {line.name}{_amount(line)}  {streak_text(line)}")
     if report.not_due:
         print("Not due")
         for line in report.not_due:
@@ -178,7 +163,7 @@ def main(argv=None, *, now=None, db_path=None) -> int:
     now = now or datetime.now()
     today = now.date()
 
-    storage = Storage(Path(db_path) if db_path else _default_db_path())
+    storage = Storage(Path(db_path) if db_path else default_db_path())
     try:
         tracker = Tracker(storage)
         if args.command == "add":
@@ -212,7 +197,7 @@ def main(argv=None, *, now=None, db_path=None) -> int:
                 day, at = today, args.time or now.time()
             else:
                 day, at = args.day, args.time
-            print(tracker.record_entry(args.name, args.quantity, day, at, today))
+            print(tracker.record_entry(args.name, args.quantity, day, at, today).message)
         elif args.command == "entries":
             for line in tracker.entries(args.name, args.day or today):
                 print(line)
