@@ -27,6 +27,14 @@ class DailyReport:
     not_due: list[ReportLine]
 
 
+@dataclass(frozen=True)
+class RecordedEntry:
+    """A newly recorded Entry: its id (for 'habit unlog') and what to tell the user."""
+
+    entry_id: int
+    message: str
+
+
 class HabitError(Exception):
     """A user error, reported back as a one-line message."""
 
@@ -82,6 +90,8 @@ class Tracker:
         self._check_name_free(name)
         if weekly_target is not None and weekdays is not None:
             raise HabitError("Give a Habit Weekdays or a Weekly target, not both.")
+        if weekdays is not None and not weekdays:
+            raise HabitError("Pick at least one day of the week.")
         days = ALL_WEEKDAYS if weekdays is None else _weekday_digits(weekdays)
         settings = Settings(days, unit, daily_goal, weekly_target)
         _check_settings(settings)
@@ -172,7 +182,9 @@ class Tracker:
             return f"{habit_name} had no Check-in on {day.isoformat()}."
         return f"Removed the Check-in for {habit_name} on {day.isoformat()}."
 
-    def record_entry(self, name: str, quantity: float, day: date, at: time | None, today: date) -> str:
+    def record_entry(
+        self, name: str, quantity: float, day: date, at: time | None, today: date
+    ) -> "RecordedEntry":
         habit_id, habit_name = self._habit(name)
         if not _is_positive_number(quantity):
             raise HabitError("An Entry's quantity must be a number greater than zero.")
@@ -183,8 +195,9 @@ class Tracker:
                 f"{habit_name} has no Unit, so it takes no Entries."
                 f" Use 'habit checkin {habit_name}' instead, or give it a Unit."
             )
-        self._storage.add_entry(habit_id, day, at, quantity)
-        return f"Recorded an Entry of {quantity:g} {unit} for {habit_name} on {day.isoformat()}."
+        entry_id = self._storage.add_entry(habit_id, day, at, quantity)
+        message = f"Recorded an Entry of {quantity:g} {unit} for {habit_name} on {day.isoformat()}."
+        return RecordedEntry(entry_id, message)
 
     def entries(self, name: str, day: date) -> list[str]:
         """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
