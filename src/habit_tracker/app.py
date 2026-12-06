@@ -91,9 +91,27 @@ class HabitWindow:
         self._draw_row_text(grid_row, row)
 
     def _draw_measured_row(self, grid_row: int, row: Row) -> None:
-        """A due Habit with a Unit. Ticket 04 puts its amount box and Add button in CONTROLS."""
+        """A due Habit with a Unit: progress, plus an amount box and Add button (Enter works too)."""
         self._label(grid_row, MARKER, "[x]" if row.done else "[ ]")
         self._draw_row_text(grid_row, row)
+        amount = ttk.Entry(self.report, width=8)
+        amount.habit_name = row.name
+        amount.grid(row=grid_row, column=CONTROLS, sticky="w", pady=1)
+        add = ttk.Button(self.report, text="Add", width=5, command=lambda: self._log(row.name, amount))
+        add.grid(row=grid_row, column=CONTROLS + 1, sticky="w", padx=(4, 0), pady=1)
+        amount.bind("<Return>", lambda event: self._log(row.name, amount))
+
+    def _log(self, name: str, amount: ttk.Entry) -> None:
+        """Log the typed amount. A redraw rebuilds the row, so the box only keeps text on error."""
+        typed = amount.get()
+        self.run_action(lambda: self.view.log(name, typed))
+        if self.view.status_is_error:
+            self._refill_amount_box(name, typed)
+
+    def _refill_amount_box(self, name: str, typed: str) -> None:
+        for widget in self.report.grid_slaves(column=CONTROLS):
+            if isinstance(widget, ttk.Entry) and getattr(widget, "habit_name", None) == name:
+                widget.insert(0, typed)
 
     def _draw_not_due_row(self, grid_row: int, row: Row) -> None:
         done = " (Done)" if row.done else ""
