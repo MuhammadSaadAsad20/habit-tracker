@@ -1,4 +1,4 @@
-﻿"""What the window shows and what its controls do, as plain Python with no Tkinter."""
+"""What the window shows and what its controls do, as plain Python with no Tkinter."""
 
 from collections.abc import Callable
 from contextlib import closing
