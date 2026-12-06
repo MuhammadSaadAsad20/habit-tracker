@@ -37,8 +37,15 @@ def _time(text: str) -> time:
         raise argparse.ArgumentTypeError(f"{text!r} is not a time; use HH:MM") from None
 
 
+class _Parser(argparse.ArgumentParser):
+    """An argument parser whose errors are a single line."""
+
+    def error(self, message: str):
+        self.exit(2, f"{self.prog}: {message} (see '{self.prog} --help')\n")
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="habit", description="Track your Habits.")
+    parser = _Parser(prog="habit", description="Track your Habits.")
     commands = parser.add_subparsers(dest="command", required=True)
 
     add = commands.add_parser("add", help="add a Habit, due every Day unless --days is given")
@@ -159,8 +166,8 @@ def _print_report(report: DailyReport) -> None:
     if report.not_due:
         print("Not due")
         for line in report.not_due:
-            extra = " (checked in)" if line.done else ""
-            print(f"  {line.name}{extra}")
+            done = " (Done)" if line.done else ""
+            print(f"  {line.name}{_amount(line)}{done}")
 
 
 def main(argv=None, *, now=None, db_path=None) -> int:
@@ -176,7 +183,7 @@ def main(argv=None, *, now=None, db_path=None) -> int:
         tracker = Tracker(storage)
         if args.command == "add":
             tracker.add_habit(args.name, today, args.days, args.unit, args.goal, args.weekly)
-            print(f"Added {args.name}.")
+            print(f"Added {args.name.strip()}.")
         elif args.command == "edit":
             weekdays = set(range(7)) if args.daily else args.days
             unit = None if args.no_unit else (KEEP if args.unit is None else args.unit)

@@ -74,7 +74,7 @@ def test_check_in_on_a_day_not_due_is_shown_but_does_not_count(tmp_path, capsys)
     _, tuesday, _ = run(tmp_path, capsys, "report", now=day(5))
     _, wednesday, _ = run(tmp_path, capsys, "report", now=day(6))
 
-    assert "Floss (checked in)" in section(tuesday, "Not due")
+    assert "Floss (Done)" in section(tuesday, "Not due")
     assert "[x] Floss  streak 2 days" in wednesday
 
 

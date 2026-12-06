@@ -89,3 +89,22 @@ def test_backfilling_a_missed_day_repairs_the_streak(tmp_path, capsys):
     _, out, _ = run(tmp_path, capsys, "report", now=day(6))
 
     assert "[x] Floss  streak 3 days" in out
+
+
+def test_report_for_a_day_before_a_habit_existed_leaves_it_out(tmp_path, capsys):
+    run(tmp_path, capsys, "add Floss", now=day(4))
+    run(tmp_path, capsys, "add Read", now=day(6))
+
+    _, out, _ = run(tmp_path, capsys, "report --day 2027-01-05", now=day(6))
+
+    assert "Floss" in out
+    assert "Read" not in out
+
+
+def test_bad_arguments_give_a_one_line_error(tmp_path, capsys):
+    run(tmp_path, capsys, "add Read --unit pages", now=day(4))
+
+    for command in ("checkin Read --day nope", "log Read 5 --time 25:99", "add Gym --weekly x"):
+        code, _, err = run(tmp_path, capsys, command, now=day(4))
+        assert code != 0
+        assert len(err.strip().splitlines()) == 1, err

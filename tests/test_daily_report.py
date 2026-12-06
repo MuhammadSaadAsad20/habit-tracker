@@ -73,3 +73,24 @@ def test_every_command_has_help(tmp_path, capsys):
 
         assert code == 0
         assert f"habit {command}" in out
+
+
+def test_blank_habit_names_are_refused(tmp_path, capsys):
+    run(tmp_path, capsys, "add Read")
+
+    for blank in ('""', '"   "'):
+        added, _, add_err = run(tmp_path, capsys, f"add {blank}")
+        renamed, _, rename_err = run(tmp_path, capsys, f"edit Read --rename {blank}")
+        assert added == 1 and "name can't be blank" in add_err
+        assert renamed == 1 and "name can't be blank" in rename_err
+
+    _, out, _ = run(tmp_path, capsys, "report")
+    assert out.splitlines()[2:] == ["  [ ] Read  streak 0 days"]
+
+
+def test_names_are_trimmed_of_surrounding_spaces(tmp_path, capsys):
+    run(tmp_path, capsys, 'add "  Floss "')
+
+    _, out, _ = run(tmp_path, capsys, "checkin Floss")
+
+    assert "Checked in Floss on" in out

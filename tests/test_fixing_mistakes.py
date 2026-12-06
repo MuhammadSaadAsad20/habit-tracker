@@ -60,3 +60,14 @@ def test_unlog_with_an_unknown_id_is_refused(tmp_path, capsys):
 
     assert code != 0
     assert "No Entry #99" in err
+
+
+def test_entries_never_show_a_missing_unit_as_none(tmp_path, capsys):
+    run(tmp_path, capsys, "add Read --unit pages", now=day(4))
+    run(tmp_path, capsys, "log Read 5", now=day(5, hour=8))
+    run(tmp_path, capsys, "edit Read --no-unit", now=day(5))
+
+    _, out, _ = run(tmp_path, capsys, "entries Read", now=day(5))
+
+    assert "#1  08:00  5" in out
+    assert "None" not in out

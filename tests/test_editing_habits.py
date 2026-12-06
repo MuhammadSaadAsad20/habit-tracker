@@ -160,3 +160,13 @@ def test_switching_schedule_kind_is_allowed_and_the_report_still_works(tmp_path,
 
     assert code == 0 and report_code == 0
     assert "[ ] Gym  0/2 this week" in out
+
+
+def test_an_edit_that_changes_nothing_says_so(tmp_path, capsys):
+    run(tmp_path, capsys, "add Floss", now=day(4))
+
+    _, bare, _ = run(tmp_path, capsys, "edit Floss", now=day(5))
+    _, same, _ = run(tmp_path, capsys, "edit Floss --daily", now=day(5))
+
+    assert "Nothing to change for Floss" in bare
+    assert "Nothing to change for Floss" in same
