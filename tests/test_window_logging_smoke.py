@@ -1,10 +1,7 @@
 """The real window's amount box logs an Entry on Enter and clears itself."""
 
-import tkinter
 from datetime import datetime
 from tkinter import ttk
-
-import pytest
 
 from cli_helpers import run
 from habit_tracker.app import HabitWindow
@@ -12,16 +9,6 @@ from habit_tracker.view_model import TodayView
 
 MONDAY = datetime(2027, 1, 4, 9, 0)
 
-
-@pytest.fixture
-def root():
-    try:
-        root = tkinter.Tk()
-    except tkinter.TclError:
-        pytest.skip("no display available")
-    root.withdraw()
-    yield root
-    root.destroy()
 
 
 def amount_boxes(window):
