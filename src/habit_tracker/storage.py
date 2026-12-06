@@ -1,8 +1,9 @@
 """SQLite storage for Habits, their dated settings and their records."""
 
 import sqlite3
-from datetime import date
+from datetime import date, time
 from pathlib import Path
+from typing import NamedTuple
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS habits (
@@ -15,6 +16,8 @@ CREATE TABLE IF NOT EXISTS habit_settings (
     habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
     effective_from TEXT NOT NULL,
     weekdays TEXT NOT NULL,
+    unit TEXT,
+    daily_goal REAL,
     PRIMARY KEY (habit_id, effective_from)
 );
 CREATE TABLE IF NOT EXISTS checkins (
@@ -22,9 +25,24 @@ CREATE TABLE IF NOT EXISTS checkins (
     day TEXT NOT NULL,
     PRIMARY KEY (habit_id, day)
 );
+CREATE TABLE IF NOT EXISTS entries (
+    id INTEGER PRIMARY KEY,
+    habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+    day TEXT NOT NULL,
+    time TEXT,
+    quantity REAL NOT NULL
+);
 """
 
 ALL_WEEKDAYS = "0123456"
+
+
+class Settings(NamedTuple):
+    """A Habit's settings in force on some Day."""
+
+    weekdays: str
+    unit: str | None
+    daily_goal: float | None
 
 
 class Storage:
@@ -36,15 +54,16 @@ class Storage:
     def close(self) -> None:
         self._db.close()
 
-    def add_habit(self, name: str, created: date, weekdays: str = ALL_WEEKDAYS) -> None:
+    def add_habit(self, name: str, created: date, settings: Settings) -> None:
         with self._db:
             cursor = self._db.execute(
                 "INSERT INTO habits (name, folded_name, created_day) VALUES (?, ?, ?)",
                 (name, name.casefold(), created.isoformat()),
             )
             self._db.execute(
-                "INSERT INTO habit_settings (habit_id, effective_from, weekdays) VALUES (?, ?, ?)",
-                (cursor.lastrowid, created.isoformat(), weekdays),
+                "INSERT INTO habit_settings (habit_id, effective_from, weekdays, unit, daily_goal)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (cursor.lastrowid, created.isoformat(), *settings),
             )
 
     def find_habit(self, name: str) -> tuple[int, str] | None:
@@ -55,14 +74,15 @@ class Storage:
     def habits(self) -> list[tuple[int, str]]:
         return self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
 
-    def weekdays_on(self, habit_id: int, day: date) -> str | None:
-        """The Weekdays in force on a Day, or None before the Habit existed."""
+    def settings_on(self, habit_id: int, day: date) -> Settings | None:
+        """The settings in force on a Day, or None before the Habit existed."""
         row = self._db.execute(
-            "SELECT weekdays FROM habit_settings WHERE habit_id = ? AND effective_from <= ?"
+            "SELECT weekdays, unit, daily_goal FROM habit_settings"
+            " WHERE habit_id = ? AND effective_from <= ?"
             " ORDER BY effective_from DESC LIMIT 1",
             (habit_id, day.isoformat()),
         ).fetchone()
-        return row[0] if row else None
+        return Settings(*row) if row else None
 
     def add_checkin(self, habit_id: int, day: date) -> None:
         with self._db:
@@ -77,3 +97,17 @@ class Storage:
             (habit_id, day.isoformat()),
         ).fetchone()
         return row is not None
+
+    def add_entry(self, habit_id: int, day: date, at: time | None, quantity: float) -> None:
+        with self._db:
+            self._db.execute(
+                "INSERT INTO entries (habit_id, day, time, quantity) VALUES (?, ?, ?, ?)",
+                (habit_id, day.isoformat(), at.strftime("%H:%M") if at else None, quantity),
+            )
+
+    def entries_total(self, habit_id: int, day: date) -> float:
+        (total,) = self._db.execute(
+            "SELECT COALESCE(SUM(quantity), 0) FROM entries WHERE habit_id = ? AND day = ?",
+            (habit_id, day.isoformat()),
+        ).fetchone()
+        return total

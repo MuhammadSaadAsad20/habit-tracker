@@ -3,7 +3,7 @@
 import argparse
 import os
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 
 from habit_tracker.domain import DailyReport, HabitError, Tracker
@@ -30,6 +30,13 @@ def _day(text: str) -> date:
         raise argparse.ArgumentTypeError(f"{text!r} is not a date; use YYYY-MM-DD") from None
 
 
+def _time(text: str) -> time:
+    try:
+        return datetime.strptime(text, "%H:%M").time()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a time; use HH:MM") from None
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="habit", description="Track your Habits.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -37,10 +44,18 @@ def _parser() -> argparse.ArgumentParser:
     add = commands.add_parser("add", help="add a Habit, due every Day unless --days is given")
     add.add_argument("name")
     add.add_argument("--days", type=_weekdays, help="Weekdays it is due, e.g. mon,wed,fri")
+    add.add_argument("--unit", help="what it is measured in, e.g. pages")
+    add.add_argument("--goal", type=float, help="Daily goal, in the Unit")
 
     checkin = commands.add_parser("checkin", help="record a Check-in, today unless --day is given")
     checkin.add_argument("name")
     checkin.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
+
+    log = commands.add_parser("log", help="record an Entry for a measured Habit")
+    log.add_argument("name")
+    log.add_argument("quantity", type=float)
+    log.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
+    log.add_argument("--time", type=_time, help="time of day, HH:MM (optional when backfilling)")
 
     report = commands.add_parser("report", help="show the Daily Report, today unless --day is given")
     report.add_argument("--day", type=_day, help="a past Day, YYYY-MM-DD")
@@ -54,6 +69,14 @@ def _default_db_path() -> Path:
     return Path.home() / ".habit-tracker.db"
 
 
+def _amount(line) -> str:
+    if line.unit is None:
+        return ""
+    if line.daily_goal is None:
+        return f"  {line.total:g} {line.unit}"
+    return f"  {line.total:g}/{line.daily_goal:g} {line.unit}"
+
+
 def _print_report(report: DailyReport) -> None:
     print(f"Daily Report for {report.day.isoformat()}")
     if not report.due and not report.not_due:
@@ -63,7 +86,7 @@ def _print_report(report: DailyReport) -> None:
     for line in report.due:
         marker = "[x]" if line.done else "[ ]"
         days = "day" if line.streak == 1 else "days"
-        print(f"  {marker} {line.name}  streak {line.streak} {days}")
+        print(f"  {marker} {line.name}{_amount(line)}  streak {line.streak} {days}")
     if report.not_due:
         print("Not due")
         for line in report.not_due:
@@ -83,10 +106,16 @@ def main(argv=None, *, now=None, db_path=None) -> int:
     try:
         tracker = Tracker(storage)
         if args.command == "add":
-            tracker.add_habit(args.name, today, args.days)
+            tracker.add_habit(args.name, today, args.days, args.unit, args.goal)
             print(f"Added {args.name}.")
         elif args.command == "checkin":
             print(tracker.check_in(args.name, args.day or today, today))
+        elif args.command == "log":
+            if args.day is None:
+                day, at = today, args.time or now.time()
+            else:
+                day, at = args.day, args.time
+            print(tracker.log(args.name, args.quantity, day, at, today))
         elif args.command == "report":
             _print_report(tracker.daily_report(args.day or today, today))
         return 0
