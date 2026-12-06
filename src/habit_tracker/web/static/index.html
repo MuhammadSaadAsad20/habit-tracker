@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7C4DFF">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Habits">
+  <title>Habits</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/icons/icon-180.png">
+  <!-- Shared look first, then one stylesheet per tab. -->
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/ui.css">
+  <link rel="stylesheet" href="/css/today.css">
+  <link rel="stylesheet" href="/css/habits.css">
+  <link rel="stylesheet" href="/css/history.css">
+</head>
+<body>
+  <main class="app">
+    <section class="tab-panel" id="tab-today" data-tab="today" aria-label="Today"></section>
+    <section class="tab-panel" id="tab-habits" data-tab="habits" aria-label="Habits" hidden></section>
+    <section class="tab-panel" id="tab-history" data-tab="history" aria-label="History" hidden></section>
+  </main>
+
+  <nav class="tab-bar" aria-label="Tabs">
+    <button type="button" class="tab-button" data-tab="today" aria-current="page">
+      <span class="tab-icon" aria-hidden="true">☀️</span><span class="tab-label">Today</span>
+    </button>
+    <button type="button" class="tab-button" data-tab="habits">
+      <span class="tab-icon" aria-hidden="true">🌈</span><span class="tab-label">Habits</span>
+    </button>
+    <button type="button" class="tab-button" data-tab="history">
+      <span class="tab-icon" aria-hidden="true">📅</span><span class="tab-label">History</span>
+    </button>
+  </nav>
+
+  <div class="toasts" aria-live="polite"></div>
+
+  <!-- core (App, api, tabs) and ui (toasts, sheets) first, then one script per tab, then start. -->
+  <script src="/js/core.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/today.js"></script>
+  <script src="/js/habits.js"></script>
+  <script src="/js/history.js"></script>
+  <script src="/js/main.js"></script>
+</body>
+</html>

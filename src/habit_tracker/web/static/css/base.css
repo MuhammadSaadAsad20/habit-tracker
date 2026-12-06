@@ -1,0 +1,133 @@
+/* Shared look: colours, type, page layout and the bottom tab bar. */
+
+:root {
+  --bg: #FFF7EF;
+  --surface: #FFFFFF;
+  --ink: #2A2140;
+  --ink-soft: #6E6588;
+  --ink-faint: #A49DB8;
+  --line: #EFE6F5;
+  --brand: #7C4DFF;
+  --brand-2: #E0435A;
+  --brand-3: #F2A30A;
+  --danger: #D92D4A;
+  --success: #16A34A;
+  --radius: 20px;
+  --radius-sm: 14px;
+  --shadow: 0 1px 2px rgba(42, 33, 64, 0.06), 0 6px 18px rgba(42, 33, 64, 0.08);
+  --shadow-lift: 0 2px 4px rgba(42, 33, 64, 0.08), 0 12px 28px rgba(42, 33, 64, 0.14);
+  --tab-bar-height: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--ink);
+  background:
+    radial-gradient(circle at 110% -10%, rgba(124, 77, 255, 0.16), transparent 42%),
+    radial-gradient(circle at -20% 30%, rgba(242, 163, 10, 0.14), transparent 40%),
+    var(--bg);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+.app {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: calc(16px + var(--safe-top)) 16px calc(var(--tab-bar-height) + var(--safe-bottom) + 24px);
+}
+
+.page-title {
+  margin: 4px 4px 16px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.section-title {
+  margin: 28px 6px 10px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+/* Bottom tab bar */
+
+.tab-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 480px;
+  padding: 8px 12px calc(8px + var(--safe-bottom));
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(1.6) blur(16px);
+  -webkit-backdrop-filter: saturate(1.6) blur(16px);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 24px rgba(42, 33, 64, 0.06);
+}
+
+@media (min-width: 520px) {
+  .tab-bar { bottom: 12px; border: 1px solid var(--line); border-radius: 24px; width: calc(100% - 24px); }
+}
+
+.tab-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  transition: background-color 0.2s, color 0.2s, transform 0.2s var(--bounce);
+}
+
+.tab-button .tab-icon {
+  font-size: 22px;
+  line-height: 1;
+  filter: grayscale(0.7);
+  opacity: 0.75;
+  transition: filter 0.2s, opacity 0.2s, transform 0.25s var(--bounce);
+}
+
+.tab-button[aria-current="page"] {
+  background: linear-gradient(135deg, rgba(124, 77, 255, 0.14), rgba(224, 67, 90, 0.12));
+  color: var(--brand);
+}
+
+.tab-button[aria-current="page"] .tab-icon { filter: none; opacity: 1; transform: scale(1.12); }
+.tab-button:active { transform: scale(0.94); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

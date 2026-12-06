@@ -1,0 +1,122 @@
+// The Today tab: today's Daily Report from GET /api/report, drawn as colourful cards.
+//
+// The API words everything (progress, streak, counter); this file only draws it.
+// Extension points:
+//   - checkButton(row): the round done marker on an unmeasured card (ticket 02 makes it tap to check in/out)
+//   - entryButton(row): the control on a measured card (ticket 03 adds the + button and number pad)
+//   - App.today.card(row) and App.today.cards(rows) are shared with History (ticket 06)
+
+(function () {
+  "use strict";
+
+  const {el} = App.ui;
+  const RING = 2 * Math.PI * 40;
+
+  async function load(panel) {
+    let report;
+    try {
+      report = await App.api.get("/api/report");
+    } catch (err) {
+      App.ui.error(err);
+      return;
+    }
+    panel.replaceChildren(...draw(report));
+  }
+
+  function draw(report) {
+    if (report.empty) {
+      return [
+        hero(report),
+        App.ui.emptyState({
+          art: "🌱",
+          title: report.empty_message,
+          text: "Add your first habit and it'll show up here as a bright little card.",
+          button: {label: "＋ Add a habit", run: () => App.show("habits", {add: true})},
+        }),
+      ];
+    }
+    const parts = [hero(report)];
+    if (report.due.length) parts.push(cards(report.due));
+    else parts.push(el("p", {class: "all-not-due"}, "Nothing due today. Enjoy the break! 🌴"));
+    if (report.not_due.length) {
+      parts.push(el("h2", {class: "section-title"}, "Not due today"));
+      parts.push(el("div", {class: "not-due"}, cards(report.not_due)));
+    }
+    return parts;
+  }
+
+  function hero(report) {
+    const fraction = report.due_count ? report.done_count / report.due_count : 0;
+    return el("header", {class: "hero"},
+      el("div", {class: "hero-text"},
+        el("p", {class: "hero-kicker"}, "Today"),
+        el("h1", {class: "hero-date"}, report.heading),
+        el("p", {class: "hero-cheer"}, cheer(report))),
+      report.due_count ? ring(fraction, `${report.done_count}/${report.due_count}`, report.counter) : null);
+  }
+
+  function cheer(report) {
+    if (report.empty) return "Let's start something good.";
+    if (!report.due_count) return "A free day ☀️";
+    const left = report.due_count - report.done_count;
+    if (!left) return "All done today! 🎉";
+    if (!report.done_count) return `${left} to go. You've got this!`;
+    return `${left} to go. Keep it up! 💪`;
+  }
+
+  function ring(fraction, count, label) {
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 100 100");
+    svg.setAttribute("aria-hidden", "true");
+    for (const [cls, offset] of [["ring-track", 0], ["ring-fill", RING * (1 - fraction)]]) {
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("class", cls);
+      circle.setAttribute("cx", "50");
+      circle.setAttribute("cy", "50");
+      circle.setAttribute("r", "40");
+      circle.setAttribute("stroke-dasharray", String(RING));
+      circle.setAttribute("stroke-dashoffset", String(cls === "ring-fill" && fraction === 0 ? RING : offset));
+      svg.append(circle);
+    }
+    return el("div", {class: "ring", role: "img", "aria-label": label},
+      svg,
+      el("div", {class: "ring-label"},
+        el("span", {class: "ring-count"}, count),
+        el("span", {class: "ring-caption"}, "done")));
+  }
+
+  function cards(rows) {
+    return el("ul", {class: "card-list"}, rows.map((row) => el("li", {}, card(row))));
+  }
+
+  function card(row) {
+    const classes = ["habit-card", row.done && "is-done", row.measured && "is-measured"].filter(Boolean).join(" ");
+    return el("article", {class: classes, style: {"--c": row.colour}, dataset: {habit: row.name}},
+      el("div", {class: "habit-emoji", "aria-hidden": "true"}, row.emoji),
+      el("div", {class: "habit-body"},
+        el("h3", {class: "habit-name"}, row.name),
+        el("div", {class: "habit-meta"},
+          row.progress ? el("span", {class: "habit-progress"}, row.progress) : null,
+          el("span", {class: `streak-chip${row.streak_count ? "" : " is-cold"}`},
+            el("span", {class: "streak-fire", "aria-hidden": "true"}, "🔥"), row.streak)),
+        row.goal_fraction === null ? null
+          : el("div", {class: "progress-bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100",
+            "aria-valuenow": String(Math.round(row.goal_fraction * 100))},
+          el("span", {style: {width: `${row.goal_fraction * 100}%`}}))),
+      el("div", {class: "habit-action"}, row.measured ? entryButton(row) : checkButton(row)));
+  }
+
+  // Ticket 02: make this a button that checks in or out.
+  function checkButton(row) {
+    return el("span", {class: "check-circle", role: "img", "aria-label": row.done ? "Done" : "Not done yet"}, "✓");
+  }
+
+  // Ticket 03: the + button that opens the number pad.
+  function entryButton(row) {
+    return el("span", {class: "check-circle", role: "img", "aria-label": row.done ? "Done" : "Not done yet"}, "✓");
+  }
+
+  App.today = {card, cards};
+  App.registerTab("today", {load});
+})();

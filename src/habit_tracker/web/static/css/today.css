@@ -1,0 +1,191 @@
+/* The Today tab: the hero header with the done counter, the Habit cards, "Not due today". */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 20px;
+  border-radius: 28px;
+  color: #fff;
+  background: linear-gradient(135deg, #7C4DFF 0%, #C2419E 52%, #F2733A 100%);
+  box-shadow: 0 10px 30px rgba(124, 77, 255, 0.32);
+}
+
+.hero::before, .hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.hero::before { width: 160px; height: 160px; left: -70px; top: -90px; }
+.hero::after { width: 120px; height: 120px; left: 45%; bottom: -80px; }
+
+.hero-text { flex: 1; min-width: 0; position: relative; }
+.hero-kicker { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+.hero-date { margin: 2px 0 6px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+.hero-cheer { margin: 0; font-size: 15px; font-weight: 700; opacity: 0.95; }
+
+.ring { position: relative; flex: none; width: 92px; height: 92px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: rgba(255, 255, 255, 0.25); stroke-width: 10; }
+.ring-fill { fill: none; stroke: #fff; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.7s var(--bounce); }
+
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1;
+}
+
+.ring-count { font-size: 22px; font-weight: 800; }
+.ring-caption { margin-top: 3px; font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.9; }
+
+/* Habit cards */
+
+.card-list { display: grid; gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+
+.habit-card {
+  --tint: color-mix(in srgb, var(--c) 11%, white);
+  --bubble: color-mix(in srgb, var(--c) 22%, white);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 84px;
+  padding: 14px 14px 14px 14px;
+  border-radius: var(--radius);
+  background: var(--tint);
+  border: 2px solid color-mix(in srgb, var(--c) 18%, white);
+  box-shadow: var(--shadow);
+  animation: card-in 0.45s var(--bounce) both;
+  transition: background-color 0.3s, transform 0.2s var(--bounce), box-shadow 0.2s;
+}
+
+.habit-card:nth-child(2) { animation-delay: 0.04s; }
+.habit-card:nth-child(3) { animation-delay: 0.08s; }
+.habit-card:nth-child(4) { animation-delay: 0.12s; }
+.habit-card:nth-child(n + 5) { animation-delay: 0.16s; }
+
+@keyframes card-in { from { opacity: 0; transform: translateY(12px) scale(0.97); } }
+
+.habit-emoji {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: var(--bubble);
+  font-size: 28px;
+  line-height: 1;
+}
+
+.habit-body { flex: 1; min-width: 0; }
+
+.habit-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.habit-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
+
+.habit-progress { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--c) 70%, var(--ink)); }
+
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 13px;
+  font-weight: 800;
+  color: #C2410C;
+}
+
+.streak-chip.is-cold { color: var(--ink-faint); }
+.streak-chip.is-cold .streak-fire { filter: grayscale(1); opacity: 0.6; }
+
+.progress-bar {
+  height: 8px;
+  margin-top: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  overflow: hidden;
+}
+
+.progress-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+  transition: width 0.6s var(--bounce);
+}
+
+.habit-action { flex: none; display: flex; align-items: center; gap: 8px; }
+
+/* The round done marker; ticket 02 turns it into the tap-to-complete button. */
+.check-circle {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 3px solid color-mix(in srgb, var(--c) 45%, white);
+  border-radius: 50%;
+  background: #fff;
+  color: transparent;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  transition: transform 0.25s var(--bounce), background-color 0.2s, color 0.2s;
+}
+
+/* A Done card: filled with its colour, white text, a white check. */
+
+.habit-card.is-done {
+  background: var(--c);
+  border-color: var(--c);
+  color: #fff;
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+.habit-card.is-done .habit-emoji { background: rgba(255, 255, 255, 0.24); }
+.habit-card.is-done .habit-progress { color: rgba(255, 255, 255, 0.92); }
+.habit-card.is-done .streak-chip { background: rgba(255, 255, 255, 0.24); color: #fff; }
+.habit-card.is-done .progress-bar { background: rgba(255, 255, 255, 0.3); }
+.habit-card.is-done .progress-bar > span { background: #fff; }
+.habit-card.is-done .check-circle { border-color: #fff; color: var(--c); }
+
+/* Not due today: smaller and faded, but still in colour. */
+
+.not-due .habit-card {
+  min-height: 64px;
+  padding: 10px 12px;
+  opacity: 0.62;
+  box-shadow: none;
+  filter: saturate(0.6);
+}
+
+.not-due .habit-emoji { width: 40px; height: 40px; border-radius: 12px; font-size: 21px; }
+.not-due .habit-name { font-size: 16px; }
+.not-due .check-circle { width: 40px; height: 40px; font-size: 20px; }
+
+.all-not-due {
+  margin: 18px 0 0;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
