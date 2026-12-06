@@ -1,5 +1,6 @@
 """What the window shows and what its controls do, as plain Python with no Tkinter."""
 
+import math
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
@@ -67,6 +68,16 @@ class TodayView:
         """Remove today's Check-in (the checkbox being unticked)."""
         self._act(lambda tracker, now: tracker.uncheck(name, now.date()))
 
+    def log(self, name: str, amount_text: str) -> None:
+        """Record an Entry of the typed amount for today, at the current time."""
+
+        def record(tracker: Tracker, now: datetime) -> str:
+            amount = _amount(amount_text)
+            entry = tracker.record_entry(name, amount, now.date(), now.time(), now.date())
+            return f"{entry.message} Undo in the terminal: habit unlog {entry.entry_id}"
+
+        self._act(record)
+
     def _act(self, action: Callable[[Tracker, datetime], str]) -> None:
         """Run one user action: show its message (or its HabitError in red), then refresh.
 
@@ -82,6 +93,14 @@ class TodayView:
         else:
             self.set_status(message)
         self.refresh()
+
+
+def _amount(text: str) -> float:
+    """The typed amount as a number; text that isn't one becomes NaN, which the Tracker refuses."""
+    try:
+        return float(text)
+    except ValueError:
+        return math.nan
 
 
 def _row(line: ReportLine) -> Row:
