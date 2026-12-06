@@ -10,12 +10,26 @@ from habit_tracker.domain import DailyReport, HabitError, Tracker
 from habit_tracker.storage import Storage
 
 
+DAY_NAMES = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def _weekdays(text: str) -> set[int]:
+    days = set()
+    for part in text.split(","):
+        name = part.strip().lower()[:3]
+        if name not in DAY_NAMES:
+            raise argparse.ArgumentTypeError(f"{part!r} is not a day of the week")
+        days.add(DAY_NAMES.index(name))
+    return days
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="habit", description="Track your Habits.")
     commands = parser.add_subparsers(dest="command", required=True)
 
-    add = commands.add_parser("add", help="add a Habit, due every Day")
+    add = commands.add_parser("add", help="add a Habit, due every Day unless --days is given")
     add.add_argument("name")
+    add.add_argument("--days", type=_weekdays, help="Weekdays it is due, e.g. mon,wed,fri")
 
     checkin = commands.add_parser("checkin", help="record a Check-in for today")
     checkin.add_argument("name")
@@ -33,11 +47,19 @@ def _default_db_path() -> Path:
 
 def _print_report(report: DailyReport) -> None:
     print(f"Daily Report for {report.day.isoformat()}")
-    if not report.due:
+    if not report.due and not report.not_due:
         print("  No Habits yet. Add one with: habit add NAME")
+        return
+    print("Due")
     for line in report.due:
         marker = "[x]" if line.done else "[ ]"
-        print(f"  {marker} {line.name}")
+        days = "day" if line.streak == 1 else "days"
+        print(f"  {marker} {line.name}  streak {line.streak} {days}")
+    if report.not_due:
+        print("Not due")
+        for line in report.not_due:
+            extra = " (checked in)" if line.done else ""
+            print(f"  {line.name}{extra}")
 
 
 def main(argv=None, *, now=None, db_path=None) -> int:
@@ -52,7 +74,7 @@ def main(argv=None, *, now=None, db_path=None) -> int:
     try:
         tracker = Tracker(storage)
         if args.command == "add":
-            tracker.add_habit(args.name, today)
+            tracker.add_habit(args.name, today, args.days)
             print(f"Added {args.name}.")
         elif args.command == "checkin":
             print(tracker.check_in(args.name, today))

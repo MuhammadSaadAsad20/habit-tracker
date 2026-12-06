@@ -36,7 +36,7 @@ class Storage:
     def close(self) -> None:
         self._db.close()
 
-    def add_habit(self, name: str, created: date) -> None:
+    def add_habit(self, name: str, created: date, weekdays: str = ALL_WEEKDAYS) -> None:
         with self._db:
             cursor = self._db.execute(
                 "INSERT INTO habits (name, folded_name, created_day) VALUES (?, ?, ?)",
@@ -44,7 +44,7 @@ class Storage:
             )
             self._db.execute(
                 "INSERT INTO habit_settings (habit_id, effective_from, weekdays) VALUES (?, ?, ?)",
-                (cursor.lastrowid, created.isoformat(), ALL_WEEKDAYS),
+                (cursor.lastrowid, created.isoformat(), weekdays),
             )
 
     def find_habit(self, name: str) -> tuple[int, str] | None:
@@ -54,6 +54,15 @@ class Storage:
 
     def habits(self) -> list[tuple[int, str]]:
         return self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
+
+    def weekdays_on(self, habit_id: int, day: date) -> str | None:
+        """The Weekdays in force on a Day, or None before the Habit existed."""
+        row = self._db.execute(
+            "SELECT weekdays FROM habit_settings WHERE habit_id = ? AND effective_from <= ?"
+            " ORDER BY effective_from DESC LIMIT 1",
+            (habit_id, day.isoformat()),
+        ).fetchone()
+        return row[0] if row else None
 
     def add_checkin(self, habit_id: int, day: date) -> None:
         with self._db:
