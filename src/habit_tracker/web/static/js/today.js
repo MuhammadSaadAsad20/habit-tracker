@@ -4,7 +4,8 @@
 // Extension points:
 //   - checkButton(row): the round button on an unmeasured card; tap to check in, tap again to uncheck
 //   - entryButton(row): the + button on a measured card; it and the tappable progress live in js/entries.js
-//   - App.today.card(row) and App.today.cards(rows) are shared with History (ticket 06)
+//   - App.today.card(row) and App.today.cards(rows) are shared with History (ticket 06); a row with
+//     a `day` (History sets it) checks in, records and lists Entries on that Day
 
 (function () {
   "use strict";
@@ -95,7 +96,7 @@
     const classes = ["habit-card", row.done && "is-done", row.measured && "is-measured"].filter(Boolean).join(" ");
     return el("article", {class: classes, style: {"--c": row.colour}, dataset: {habit: row.name}},
       el("div", {class: "habit-emoji", "aria-hidden": "true"}, row.emoji),
-      el("div", {class: "habit-body", onclick: row.measured ? () => App.entries.list(row) : null},
+      el("div", {class: "habit-body", onclick: row.measured ? () => App.entries.list(row, row.day) : null},
         el("h3", {class: "habit-name"}, row.name),
         el("div", {class: "habit-meta"},
           row.progress ? progressPart(row) : null,
@@ -135,18 +136,19 @@
     }
     let reply;
     try {
-      reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit: row.name});
+      reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit: row.name, day: row.day});
     } catch (err) {
       cardNode.classList.toggle("is-done", !checking);
       button.disabled = false;
       App.ui.error(err);
       return;
     }
-    settle(panel, reply.report, row.name, fromOffset);
+    if (App.current === "today") settle(panel, reply.report, row.name, fromOffset);
+    else await App.history.settle(row.name);  // History redraws its Day and its week strip's dots
     App.ui.toast(reply.message);
     if (checking && reply.report.all_done) {
       App.ui.confetti();
-      App.ui.cheer("All done today!");
+      App.ui.cheer(reply.report.is_today ? "All done today!" : "All done that day!");
     }
   }
 
@@ -174,7 +176,7 @@
   function progressPart(row) {
     if (!row.measured) return el("span", {class: "habit-progress"}, row.progress);
     return el("button", {type: "button", class: "habit-progress is-tappable",
-      "aria-label": `${row.progress}: show today's Entries`, onclick: (event) => { event.stopPropagation(); App.entries.list(row); }}, row.progress);
+      "aria-label": `${row.progress}: show ${row.day ? "that Day's" : "today's"} Entries`, onclick: (event) => { event.stopPropagation(); App.entries.list(row, row.day); }}, row.progress);
   }
 
   App.today = {card, cards};
