@@ -1,5 +1,6 @@
 """What the window shows and what its controls do, as plain Python with no Tkinter."""
 
+import math
 from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
@@ -20,6 +21,11 @@ class Row:
     measured: bool
     progress: str
     streak: str
+
+    @property
+    def has_checkbox(self) -> bool:
+        """Whether the row is ticked by a checkbox; measured rows get an amount box instead."""
+        return not self.measured
 
 
 EVERY_DAY = "every day"
@@ -85,6 +91,24 @@ class TodayView:
         self._act(add)
         return not self.status_is_error
 
+    def check_in(self, name: str) -> None:
+        """Record a Check-in for today (the checkbox being ticked)."""
+        self._act(lambda tracker, now: tracker.check_in(name, now.date(), now.date()))
+
+    def uncheck(self, name: str) -> None:
+        """Remove today's Check-in (the checkbox being unticked)."""
+        self._act(lambda tracker, now: tracker.uncheck(name, now.date()))
+
+    def log(self, name: str, amount_text: str) -> None:
+        """Record an Entry of the typed amount for today, at the current time."""
+
+        def record(tracker: Tracker, now: datetime) -> str:
+            amount = _amount(amount_text)
+            entry = tracker.record_entry(name, amount, now.date(), now.time(), now.date())
+            return f"{entry.message} Undo in the terminal: habit unlog {entry.entry_id}"
+
+        self._act(record)
+
     def _act(self, action: Callable[[Tracker, datetime], str]) -> None:
         """Run one user action: show its message (or its HabitError in red), then refresh.
 
@@ -111,13 +135,16 @@ def _weekly_target(text: str) -> int:
 
 
 def _daily_goal(text: str) -> float | None:
-    """The Daily goal box as a number, or None when blank."""
-    if not text.strip():
-        return None
+    """The Daily goal box as a number, or None when blank (non-numbers as NaN, as for amounts)."""
+    return _amount(text) if text.strip() else None
+
+
+def _amount(text: str) -> float:
+    """The typed amount as a number; text that isn't one becomes NaN, which the Tracker refuses."""
     try:
         return float(text)
     except ValueError:
-        raise HabitError("A Daily goal must be a number greater than zero.") from None
+        return math.nan
 
 
 def _row(line: ReportLine) -> Row:
