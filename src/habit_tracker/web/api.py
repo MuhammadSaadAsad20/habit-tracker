@@ -4,7 +4,11 @@
 one module per feature, each with its own `routes = Routes()` table; this module
 only dispatches to them, turns a `HabitError` into a 400 `{"error": message}`
 (plus `"archived_habit": name` when a record was refused because that Habit is Archived)
-and serves `static/` for every other GET.
+and serves the files under `static/` (listed once at start-up) for every other GET.
+
+It also guards the door: it answers only its own host names, takes API writes only
+as same-origin JSON of at most 16 KB, answers HEAD as GET without a body, and adds
+the security headers to every response.
 """
 
 import json
@@ -35,6 +39,12 @@ STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 403: "
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 MAX_BODY = 16 * 1024
+SECURITY_HEADERS = [
+    ("X-Content-Type-Options", "nosniff"),
+    ("Referrer-Policy", "no-referrer"),
+    ("Content-Security-Policy",
+     "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'"),
+]
 
 
 def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now, *, hosts=LOCAL_HOSTS):
@@ -58,7 +68,7 @@ def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now, *, hos
             status, headers, body = 403, [("Content-Type", "text/plain; charset=utf-8")], b"Unknown host"
         else:
             status, headers, body = _static(request, static)
-        headers.append(("Content-Length", str(len(body))))
+        headers += SECURITY_HEADERS + [("Content-Length", str(len(body)))]
         start_response(STATUS_TEXT.get(status, f"{status} Unknown"), headers)
         return [b"" if head else body]
 

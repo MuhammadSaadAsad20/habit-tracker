@@ -127,6 +127,26 @@ def test_head_is_get_without_a_body(web):
     assert web.request("HEAD", "/api/report").status == 200
 
 
+@pytest.mark.parametrize("method, path, headers", [
+    ("GET", "/", {}),
+    ("GET", "/js/core.js", {}),
+    ("GET", "/api/report", {}),
+    ("GET", "/nope.html", {}),
+    ("GET", "/api/nope", {}),
+    ("HEAD", "/", {}),
+    ("GET", "/", {"HTTP_HOST": "evil.example"}),
+    ("POST", "/api/habits", {"CONTENT_TYPE": "text/plain"}),
+], ids=["page", "script", "api", "404", "api-404", "head", "foreign-host", "refused-write"])
+def test_every_response_has_the_security_headers(web, method, path, headers):
+    response = web.request(method, path, headers=headers, body=NEW_HABIT if method == "POST" else b"")
+
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["referrer-policy"] == "no-referrer"
+    assert response.headers["content-security-policy"] == (
+        "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'"
+    )
+
+
 def test_the_printed_wifi_address_is_answered_too(monkeypatch, tmp_path):
     monkeypatch.setenv("HABIT_TRACKER_DB", str(tmp_path / "habits.db"))
     started = {}
