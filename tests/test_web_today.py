@@ -74,7 +74,8 @@ def test_archived_habits_are_left_out(web, cli):
 
 
 def test_each_habit_gets_its_own_default_colour_and_emoji_that_stay_put(web, cli):
-    names = ["Meditate", "Floss", "Read", "Run", "Stretch", "Journal", "Water", "Walk"]
+    # Names no keyword suits, so each falls back by id (names that suit one share its gem).
+    names = ["Origami", "Kites", "Chess", "Knots", "Poetry", "Puzzles", "Juggling", "Lego"]
     for name in names:
         cli(f"add {name}")
 

@@ -114,8 +114,8 @@ def test_unpicked_looks_default_by_id_as_cli_made_habits_do(web, cli):
     cli("add Floss")
     web.post("/api/habits", json={"name": "Origami", "schedule": "EVERY_DAY", "colour": None, "emoji": ""})
 
-    # The first two of the default palettes (habit ids 1 and 2): a CLI-made Habit has no suggested emoji.
-    expected = {"Floss": ("#E0435A", "🌱"), "Origami": ("#F2650A", "📚")}
+    # Floss suits Aquamarine and sparkles (✨); nothing suits Origami, so it falls back by id 2: Amber and star.
+    expected = {"Floss": ("#2DD4BF", "✨"), "Origami": ("#FFB547", "⭐")}
     assert _looks(web.get("/api/habits").json["active"]) == expected
     assert _looks(web.get("/api/report").json["due"]) == expected
 
@@ -123,7 +123,7 @@ def test_unpicked_looks_default_by_id_as_cli_made_habits_do(web, cli):
 def test_a_colour_can_be_picked_and_the_emoji_left_to_default(web):
     web.post("/api/habits", json={"name": "Origami", "schedule": "EVERY_DAY", "colour": "#7C4DFF"})
 
-    assert _looks(web.get("/api/report").json["due"]) == {"Origami": ("#7C4DFF", "🌱")}
+    assert _looks(web.get("/api/report").json["due"]) == {"Origami": ("#7C4DFF", "✨")}
 
 
 def test_a_colour_that_isnt_one_is_refused_and_adds_nothing(web):
@@ -138,8 +138,8 @@ def test_an_unpicked_emoji_suits_the_name_when_one_does(web):
     web.post("/api/habits", json={"name": "Morning run", "schedule": "EVERY_DAY", "emoji": "🦄"})
 
     assert _looks(web.get("/api/habits").json["active"]) == {
-        "Read a book": ("#E0435A", "📚"),
-        "Morning run": ("#F2650A", "🦄"),
+        "Read a book": ("#60A5FA", "📚"),
+        "Morning run": ("#FFB547", "🦄"),
     }
 
 
@@ -147,12 +147,13 @@ def test_the_add_sheet_previews_its_description_as_the_list_will_word_it(web):
     def preview(body):
         return web.post("/api/habits/describe", json=body).json
 
-    assert preview({"schedule": "EVERY_DAY"}) == {"description": "daily"}
+    assert preview({"schedule": "EVERY_DAY"}) == {"description": "daily", "problem": None}
     assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": [4, 0], "unit": "pages", "daily_goal": "20"}) == {
-        "description": "Mon, Fri  in pages, Daily goal 20"}
+        "description": "Mon, Fri  in pages, Daily goal 20", "problem": None}
     assert preview({"schedule": "WEEKLY_TARGET", "weekly_target": 3, "daily_goal": "5"}) == {
-        "description": "Weekly target 3"}
-    assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": []}) == {"error": "Pick at least one day of the week."}
+        "description": "Weekly target 3", "problem": None}
+    assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": []}) == {
+        "description": None, "problem": "Pick at least one day of the week."}
     assert web.get("/api/habits").json == {"active": [], "archived": []}
 
 
@@ -169,7 +170,7 @@ def test_the_pickers_offer_the_three_schedules(web):
 def test_the_pickers_offer_the_palette_and_lead_with_emojis_that_suit_the_name(web):
     looks = web.get("/api/looks?name=Drink%20water").json
 
-    assert [choice["colour"] for choice in looks["colours"]][:2] == ["#E0435A", "#F2650A"]
+    assert [choice["colour"] for choice in looks["colours"]][:2] == ["#FF5A7A", "#FFB547"]
     assert len(looks["colours"]) == 8
     assert all(len(group["emojis"]) >= 8 for group in looks["emoji_groups"])
     assert looks["suggested"] == ["💧"]
@@ -183,7 +184,7 @@ def test_habit_looks_go_when_the_habit_is_deleted(web, cli, db_path):
 
     cli("add Kites")  # SQLite gives it the deleted Habit's id again.
 
-    assert _looks(web.get("/api/habits").json["active"]) == {"Kites": ("#E0435A", "🌱")}
+    assert _looks(web.get("/api/habits").json["active"]) == {"Kites": ("#FF5A7A", "✨")}
 
 
 def test_an_existing_database_gains_habit_looks_and_the_cli_reads_it_unchanged(db_path, cli, web):
