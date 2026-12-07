@@ -34,7 +34,7 @@ def test_renaming_a_habit_keeps_its_history(web, cli, clock):
     response = web.patch(_at(web, "Read"), json={"name": "Read books"})
 
     assert response.status == 200
-    assert response.json["message"] == "Updated Read books from 2027-01-05."
+    assert response.json["message"] == "Updated Read books"
     assert response.json["habit"]["name"] == "Read books"
     card = web.get("/api/report").json["due"][0]
     assert (card["name"], card["done"], card["streak_count"]) == ("Read books", True, 2)
@@ -48,7 +48,7 @@ def test_changing_the_schedule_unit_and_goal_takes_effect_from_today(web, cli, c
     response = web.patch(_at(web, "Read"), json={
         "schedule": "ON_THESE_WEEKDAYS", "weekdays": [1, 3], "unit": "minutes", "daily_goal": 30})
 
-    assert response.json["message"] == "Updated Read from 2027-01-05."
+    assert response.json["message"] == "Updated Read"
     assert response.json["habit"]["description"] == "Tue, Thu  in minutes, Daily goal 30"
     web.post("/api/entries", json={"habit": "Read", "amount": 12})
     assert web.get("/api/report").json["due"][0]["progress"] == "12/30 minutes"
@@ -97,7 +97,7 @@ def test_changing_only_the_emoji_and_colour_restyles_its_card(web):
 
     response = web.patch(_at(web, "Read"), json={"colour": "#db2777", "emoji": "🎨"})
 
-    assert response.json["message"] == "Updated Read."
+    assert response.json["message"] == "Updated Read"
     card = web.get("/api/report").json["due"][0]
     assert (card["colour"], card["emoji"]) == ("#DB2777", "🎨")
 
@@ -108,7 +108,7 @@ def test_the_colour_and_emoji_can_go_back_to_automatic(web):
 
     response = web.patch(_at(web, "Origami"), json={"colour": None, "emoji": None})
 
-    assert response.json["message"] == "Updated Origami."
+    assert response.json["message"] == "Updated Origami"
     habit = _habit(web, "Origami")
     # Habit id 1's default colour and emoji: nothing in "Origami" suggests one.
     assert (habit["colour"], habit["emoji"]) == ("#E0435A", "🌱")

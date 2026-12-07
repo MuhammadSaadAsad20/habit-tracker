@@ -13,7 +13,7 @@ def test_checking_in_makes_the_card_done_and_extends_its_streak(web, cli):
     response = web.post("/api/checkin", json={"habit": "Meditate"})
 
     assert response.status == 200
-    assert response.json["message"] == "Checked in Meditate on 2027-01-04."
+    assert response.json["message"] == "Meditate done · today"
     card = _card(response.json["report"], "Meditate")
     assert (card["done"], card["streak"]) == (True, "streak 1 day")
     assert response.json["report"]["counter"] == "1/1 done"
@@ -26,7 +26,7 @@ def test_unchecking_reverses_a_check_in(web, cli):
     response = web.post("/api/uncheck", json={"habit": "Meditate"})
 
     assert response.status == 200
-    assert response.json["message"] == "Removed the Check-in for Meditate on 2027-01-04."
+    assert response.json["message"] == "Meditate unchecked · today"
     card = _card(response.json["report"], "Meditate")
     assert (card["done"], card["streak"]) == (False, "streak 0 days")
     assert web.get("/api/report").json["counter"] == "0/1 done"
@@ -38,7 +38,7 @@ def test_checking_in_twice_says_so_in_the_domains_words(web, cli):
 
     response = web.post("/api/checkin", json={"habit": "Meditate"})
 
-    assert response.json["message"] == "Meditate was already checked in on 2027-01-04."
+    assert response.json["message"] == "Meditate was already done · today"
 
 
 def test_a_check_in_from_the_cli_can_be_unchecked_in_the_app(web, cli):
@@ -47,7 +47,7 @@ def test_a_check_in_from_the_cli_can_be_unchecked_in_the_app(web, cli):
 
     response = web.post("/api/uncheck", json={"habit": "Meditate"})
 
-    assert response.json["message"] == "Removed the Check-in for Meditate on 2027-01-04."
+    assert response.json["message"] == "Meditate unchecked · today"
     assert response.json["report"]["counter"] == "0/1 done"
 
 

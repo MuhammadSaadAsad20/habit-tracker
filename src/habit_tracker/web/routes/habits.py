@@ -22,6 +22,7 @@ from habit_tracker.domain import DAILY_GOAL_MUST_BE_POSITIVE, KEEP, PICK_A_WEEKD
 from habit_tracker.schedule import ScheduleChoice, chosen_schedule, describe, edited_schedule
 from habit_tracker.storage import ALL_WEEKDAYS, Settings
 from habit_tracker.web.http import Context, Reply, Request, Routes, Session
+from habit_tracker.web.wording import for_the_app
 from habit_tracker.web.looks import edited_look, look_of, picked_look, picker_choices, restyle
 
 routes = Routes()
@@ -102,8 +103,8 @@ def edit_habit(request: Request, context: Context):
         )
         name = session.storage.habit_by_id(habit_id).name
         if restyle(session.storage, habit_id, look) and message.startswith("Nothing to change"):
-            message = f"Updated {name}."
-        return {"message": message, "habit": _row_named(session, name, today)}
+            message = f"Updated {name}"
+        return {"message": for_the_app(message, today), "habit": _row_named(session, name, today)}
 
 
 @routes.post("/api/habits/<habit_id>/archive")

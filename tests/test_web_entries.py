@@ -14,7 +14,7 @@ def test_recording_entries_adds_up_towards_the_daily_goal(web, cli):
     second = web.post("/api/entries", json={"habit": "Read", "amount": "10"})
 
     assert first.status == 200
-    assert first.json["message"] == "Recorded an Entry of 12 pages for Read on 2027-01-04."
+    assert first.json["message"] == "Recorded 12 pages for Read · today"
     assert second.json["entry_id"] != first.json["entry_id"]
     card = _card(web, "Read")
     assert (card["progress"], card["done"]) == ("22/20 pages", True)
@@ -109,7 +109,7 @@ def test_removing_an_entry_by_its_id_undoes_it(web, cli):
 
     response = web.delete(f"/api/entries/{oops}")
 
-    assert (response.status, response.json) == (200, {"message": f"Removed Entry #{oops}."})
+    assert (response.status, response.json) == (200, {"message": "Removed 100 pages from Read"})
     assert _card(web, "Read")["progress"] == "12/20 pages"
     assert [row["id"] for row in web.get("/api/entries?habit=Read").json["entries"]] == [keep]
 
@@ -122,8 +122,8 @@ def test_removing_an_unknown_or_already_removed_entry_is_refused(web, cli):
     again = web.delete(f"/api/entries/{entry}")
     words = web.delete("/api/entries/abc")
 
-    assert (again.status, again.json) == (400, {"error": f"No Entry #{entry}."})
-    assert (words.status, words.json) == (400, {"error": "No Entry #abc."})
+    assert (again.status, again.json) == (400, {"error": "That Entry was already removed."})
+    assert (words.status, words.json) == (400, {"error": "That Entry was already removed."})
 
 
 def test_a_measured_card_carries_its_total_goal_and_unit_for_the_progress_bar(web, cli):
