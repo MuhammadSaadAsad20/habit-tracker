@@ -33,15 +33,25 @@ STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 403: "
                404: "404 Not Found", 405: "405 Method Not Allowed", 413: "413 Content Too Large"}
 
 
-def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):
-    """The WSGI app on the database at `db_path`, taking "now" from `clock`."""
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
+
+
+def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now, *, hosts=LOCAL_HOSTS):
+    """The WSGI app on the database at `db_path`, taking "now" from `clock`.
+
+    It answers only requests addressed (in `Host`) to one of `hosts` at the port it
+    listens on, so a web page can't reach it through a DNS-rebinding trick.
+    """
     context = Context(Path(db_path), clock)
     static = _static_files(resources.files("habit_tracker.web") / "static")
+    hosts = frozenset(host.lower() for host in hosts)
 
     def app(environ, start_response):
         request = Request.from_environ(environ)
         if request.path.startswith("/api/"):
-            status, headers, body = _api(request, context, environ)
+            status, headers, body = _api(request, context, environ, hosts)
+        elif not _addressed_to(request, environ, hosts):
+            status, headers, body = 403, [("Content-Type", "text/plain; charset=utf-8")], b"Unknown host"
         else:
             status, headers, body = _static(request, static)
         start_response(STATUS_TEXT.get(status, f"{status} Unknown"), headers)
@@ -50,8 +60,21 @@ def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):
     return app
 
 
-def _api(request: Request, context: Context, environ) -> tuple[int, list[tuple[str, str]], bytes]:
+def _addressed_to(request: Request, environ, hosts: frozenset) -> bool:
+    """Whether the request's `Host` names one of `hosts`, at the port the server listens on."""
+    host = request.headers.get("host", "").lower()
+    if host.startswith("["):  # An IPv6 literal such as [::1]:8765.
+        name, _, rest = host.partition("]")
+        name, port = name + "]", rest.removeprefix(":")
+    else:
+        name, _, port = host.partition(":")
+    return name in hosts and (port or "80") == str(environ.get("SERVER_PORT", "80"))
+
+
+def _api(request: Request, context: Context, environ, hosts) -> tuple[int, list[tuple[str, str]], bytes]:
     try:
+        if not _addressed_to(request, environ, hosts):
+            raise Refused(403, "This server only answers to its own address.")
         if request.is_write:
             _refuse_cross_site(request, environ)
             request.body = _read_body(environ)

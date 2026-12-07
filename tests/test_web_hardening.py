@@ -2,7 +2,8 @@
 
 import pytest
 
-from web_helpers import clock, db_path, web  # noqa: F401  (pytest fixtures)
+from habit_tracker.web.__main__ import main
+from web_helpers import WebClient, clock, db_path, web  # noqa: F401  (pytest fixtures)
 
 TRICKY_PATHS = [
     "/..%5capi.py",
@@ -65,3 +66,39 @@ def test_a_same_origin_json_write_still_works(web):
 def test_a_write_without_origin_headers_still_works(web):
     assert _add_habit(web).status == 201
     assert _habit_was_added(web)
+
+
+def test_a_write_addressed_to_a_foreign_host_is_refused_and_changes_nothing(web):
+    response = _add_habit(web, HTTP_HOST="evil.example", HTTP_ORIGIN="http://evil.example")
+
+    assert response.status == 403
+    assert not _habit_was_added(web)
+
+
+@pytest.mark.parametrize("host", ["evil.example", "localhost.evil.example", "localhost:9999", ""])
+def test_a_read_addressed_to_a_foreign_host_is_refused(web, host):
+    for path in ("/", "/api/report"):
+        response = web.request("GET", path, headers={"HTTP_HOST": host})
+        assert response.status == 403, path
+        assert b"<html" not in response.body.lower()
+
+
+@pytest.mark.parametrize("host", ["localhost:8801", "127.0.0.1:8801", "[::1]:8801"])
+def test_its_own_names_at_its_own_port_are_answered(web, host):
+    response = web.request("GET", "/", headers={"HTTP_HOST": host, "SERVER_PORT": "8801"})
+
+    assert response.status == 200
+
+
+def test_the_printed_wifi_address_is_answered_too(monkeypatch, tmp_path):
+    monkeypatch.setenv("HABIT_TRACKER_DB", str(tmp_path / "habits.db"))
+    started = {}
+    main(["--port", "8801"], serve=lambda app, host, port: started.update(app=app),
+         wifi_address=lambda: "192.168.1.23")
+    client = WebClient(started["app"])
+
+    def status(host):
+        return client.request("GET", "/", headers={"HTTP_HOST": host, "SERVER_PORT": "8801"}).status
+
+    assert status("192.168.1.23:8801") == 200
+    assert status("192.168.1.99:8801") == 403
