@@ -123,8 +123,7 @@
         el("p", {class: "day-cheer"}, cheer)),
       report.due_count ? el("div", {class: "day-score", role: "img", "aria-label": report.counter,
         style: {"--fill": `${fraction * 100}%`}},
-        // .ring-count lets entries.js spot when an Entry made the whole Day Done.
-        el("span", {class: "ring-count day-score-count"}, `${report.done_count}/${report.due_count}`),
+        el("span", {class: "day-score-count"}, `${report.done_count}/${report.due_count}`),
         el("span", {class: "day-score-caption"}, "done")) : null);
   }
 

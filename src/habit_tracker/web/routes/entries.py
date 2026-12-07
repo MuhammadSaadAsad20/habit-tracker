@@ -1,9 +1,14 @@
-"""Entries: POST /api/entries, GET /api/entries?habit=&day=, DELETE /api/entries/<id> (ticket 03)."""
+"""Entries: POST /api/entries, GET /api/entries?habit=&day=, DELETE /api/entries/<id> (ticket 03).
+
+POST answers `{"entry_id", "message", "report"}`: the Day's refreshed report rides along,
+as with check-ins, so the page knows from `all_done` whether to celebrate.
+"""
 
 import math
 
 from habit_tracker.domain import HabitError
 from habit_tracker.web.http import Context, Request, Routes
+from habit_tracker.web.routes.report import report_for
 
 routes = Routes()
 
@@ -20,7 +25,7 @@ def record_entry(request: Request, context: Context):
         entry = session.tracker.record_entry(
             str(body.get("habit", "")), _amount(body.get("amount")), day, at, now.date()
         )
-    return {"entry_id": entry.entry_id, "message": entry.message}
+    return {"entry_id": entry.entry_id, "message": entry.message, "report": report_for(day, context)}
 
 
 @routes.get("/api/entries")

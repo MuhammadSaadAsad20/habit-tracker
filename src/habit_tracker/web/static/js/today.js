@@ -146,10 +146,7 @@
     if (App.current === "today") settle(panel, reply.report, row.name, fromOffset);
     else await App.history.settle(row.name);  // History redraws its Day and its week strip's dots
     App.ui.toast(reply.message);
-    if (checking && reply.report.all_done) {
-      App.ui.confetti();
-      App.ui.cheer(reply.report.is_today ? "All done today!" : "All done that day!");
-    }
+    if (checking) App.ui.allDone(reply.report);
   }
 
   // Redraw after a tap without replaying the cards' entrance; pop the tapped card and sweep the ring.
@@ -158,13 +155,7 @@
     panel.replaceChildren(...draw(report));
     const changed = [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habit === name);
     if (changed) changed.classList.add("just-changed");
-    const fill = panel.querySelector(".ring-fill");
-    if (fill && fromOffset !== null) {
-      const target = fill.getAttribute("stroke-dashoffset");
-      fill.setAttribute("stroke-dashoffset", fromOffset);
-      fill.getBoundingClientRect();  // apply the old offset first so the change animates
-      requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", target));
-    }
+    App.ui.sweepRing(panel, fromOffset);
   }
 
   // The + button that opens the number pad (js/entries.js).
