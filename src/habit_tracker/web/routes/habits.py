@@ -15,8 +15,10 @@ the same form and answers the line the Habit list would describe it with, so the
 sheet's preview words it as the list will.
 """
 
+import math
+
 from habit_tracker import form_values
-from habit_tracker.domain import KEEP, PICK_A_WEEKDAY, HabitError
+from habit_tracker.domain import DAILY_GOAL_MUST_BE_POSITIVE, KEEP, PICK_A_WEEKDAY, WEEKLY_TARGET_RANGE, HabitError
 from habit_tracker.schedule import ScheduleChoice, chosen_schedule, describe, edited_schedule
 from habit_tracker.storage import ALL_WEEKDAYS, Settings
 from habit_tracker.web.http import Context, Reply, Request, Routes, Session
@@ -58,14 +60,26 @@ def add_habit(request: Request, context: Context):
 
 @routes.post("/api/habits/describe")
 def describe_form(request: Request, context: Context):
-    """The add or edit sheet's settings described as the Habit list will describe them."""
+    """The add or edit sheet's settings described as the Habit list will describe them.
+
+    Always 200, so the preview stays quiet while you type: `{"description", "problem"}`,
+    with the description null and the problem worded as the domain words it when the
+    form isn't valid yet."""
     body = _body(request)
-    weekdays, target = chosen_schedule(*_schedule_sent(body))
-    if weekdays is not None and not weekdays:
-        raise HabitError(PICK_A_WEEKDAY)  # The domain's rule; nothing is added here to check it.
-    unit, goal = _unit_and_goal(body)
+    try:
+        weekdays, target = chosen_schedule(*_schedule_sent(body))
+        unit, goal = _unit_and_goal(body)
+        # The domain's rules, worded as it words them; nothing is added here to check them.
+        if weekdays is not None and not weekdays:
+            raise HabitError(PICK_A_WEEKDAY)
+        if target is not None and not 1 <= target <= 7:
+            raise HabitError(WEEKLY_TARGET_RANGE)
+        if goal is not None and not (math.isfinite(goal) and goal > 0):
+            raise HabitError(DAILY_GOAL_MUST_BE_POSITIVE)
+    except HabitError as problem:
+        return {"description": None, "problem": str(problem)}
     days = ALL_WEEKDAYS if weekdays is None else "".join(str(day) for day in sorted(weekdays))
-    return {"description": describe(Settings(days, unit, goal, target))}
+    return {"description": describe(Settings(days, unit, goal, target)), "problem": None}
 
 
 @routes.patch("/api/habits/<habit_id>")

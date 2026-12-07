@@ -147,12 +147,13 @@ def test_the_add_sheet_previews_its_description_as_the_list_will_word_it(web):
     def preview(body):
         return web.post("/api/habits/describe", json=body).json
 
-    assert preview({"schedule": "EVERY_DAY"}) == {"description": "daily"}
+    assert preview({"schedule": "EVERY_DAY"}) == {"description": "daily", "problem": None}
     assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": [4, 0], "unit": "pages", "daily_goal": "20"}) == {
-        "description": "Mon, Fri  in pages, Daily goal 20"}
+        "description": "Mon, Fri  in pages, Daily goal 20", "problem": None}
     assert preview({"schedule": "WEEKLY_TARGET", "weekly_target": 3, "daily_goal": "5"}) == {
-        "description": "Weekly target 3"}
-    assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": []}) == {"error": "Pick at least one day of the week."}
+        "description": "Weekly target 3", "problem": None}
+    assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": []}) == {
+        "description": None, "problem": "Pick at least one day of the week."}
     assert web.get("/api/habits").json == {"active": [], "archived": []}
 
 
