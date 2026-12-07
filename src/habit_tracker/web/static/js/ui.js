@@ -3,7 +3,8 @@
 //   App.ui.el("p", {class: "x", onclick: fn}, "text", childNode, ...)  build DOM safely (no innerHTML)
 //   App.ui.toast("Checked in Read.")                                  short message at the bottom
 //   App.ui.toast("Archived Read.", {action: {label: "Restore", run: fn}})
-//   App.ui.error(err)                                                 a red toast with err.message
+//   App.ui.error(err)                                                 a red toast with err.message, and a
+//                                                                     Restore button when err.archivedHabit is set
 //   const sheet = App.ui.sheet({title: "Add habit", content: node, onClose})  ...  sheet.close()
 //   App.ui.emptyState({art: "🌱", title, text, button: {label, run}})
 //   App.ui.numberPad({title, unit, colour, emoji, chips: [{label, value}], submit: async (text) => {...}})
@@ -58,7 +59,10 @@
   }
 
   function error(err) {
-    return toast(err && err.message ? err.message : String(err), {error: true, duration: 5000});
+    const message = err && err.message ? err.message : String(err);
+    const name = err && err.archivedHabit;
+    const action = name ? {label: "Restore", run: () => App.habits.restore(name)} : null;
+    return toast(message, {error: true, duration: 5000, action});
   }
 
   function sheet({title, content, onClose} = {}) {

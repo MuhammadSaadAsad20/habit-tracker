@@ -151,6 +151,16 @@ def test_records_for_an_archived_habit_are_refused_without_naming_a_command(web)
         assert response.json["error"] == "Read is Archived, so it takes no records. Restore it first in the Habits tab."
 
 
+def test_a_refused_record_for_an_archived_habit_names_it_so_the_app_can_offer_restore(web):
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+    web.post("/api/habits/Read/archive")
+
+    for response in (web.post("/api/checkin", json={"habit": "read"}),
+                     web.post("/api/entries", json={"habit": "read", "amount": 5})):
+        assert response.json["archived_habit"] == "Read"
+    assert "archived_habit" not in web.post("/api/checkin", json={"habit": "Nope"}).json
+
+
 def test_no_message_the_app_shows_names_a_habit_command(web):
     web.post("/api/habits", json={"name": "Floss"})
 

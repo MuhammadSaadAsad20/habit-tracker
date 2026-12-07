@@ -3,6 +3,7 @@
 `make_app(db_path, clock)` builds it. API routes live in `habit_tracker.web.routes`,
 one module per feature, each with its own `routes = Routes()` table; this module
 only dispatches to them, turns a `HabitError` into a 400 `{"error": message}`
+(plus `"archived_habit": name` when a record was refused because that Habit is Archived)
 and serves `static/` for every other GET.
 """
 
@@ -13,7 +14,7 @@ from datetime import datetime
 from importlib import resources
 from pathlib import Path
 
-from habit_tracker.domain import HabitError
+from habit_tracker.domain import ArchivedHabitError, HabitError
 from habit_tracker.web.http import Context, NotFound, Reply, Request
 from habit_tracker.web.routes import ROUTE_TABLES
 from habit_tracker.web.wording import for_the_app
@@ -54,6 +55,8 @@ def _api(request: Request, context: Context) -> tuple[int, list[tuple[str, str]]
         reply = _dispatch(request, context)
     except HabitError as error:
         reply = Reply(400, {"error": for_the_app(str(error))})
+        if isinstance(error, ArchivedHabitError):  # The app's error toast offers Restore.
+            reply.payload["archived_habit"] = error.habit_name
     except NotFound as missing:
         reply = Reply(404, {"error": str(missing) or "Not found."})
     if isinstance(reply.payload, dict) and isinstance(reply.payload.get("message"), str):

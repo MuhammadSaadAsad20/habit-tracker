@@ -48,6 +48,14 @@ class HabitError(Exception):
     """A user error, reported back as a one-line message."""
 
 
+class ArchivedHabitError(HabitError):
+    """A record refused because its Habit is Archived; `habit_name` says which, so a front end can offer Restore."""
+
+    def __init__(self, message: str, habit_name: str):
+        super().__init__(message)
+        self.habit_name = habit_name
+
+
 KEEP = object()
 """Passed to Tracker.edit for a setting that should stay as it is."""
 
@@ -244,9 +252,10 @@ class Tracker:
         if self._storage.settings_on(habit_id, day) is None:
             raise HabitError(f"{day.isoformat()} is before {habit_name} was created.")
         if self._storage.is_archived(habit_id) or self._storage.was_archived_on(habit_id, day):
-            raise HabitError(
+            raise ArchivedHabitError(
                 f"{habit_name} is Archived, so it takes no records."
-                f" Restore it first with: habit restore {habit_name}"
+                f" Restore it first with: habit restore {habit_name}",
+                habit_name,
             )
 
     def _habit(self, name: str) -> Habit:
