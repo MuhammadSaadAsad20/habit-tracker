@@ -12,7 +12,8 @@
 //   })
 //
 // The form it sends: {name, emoji, colour, schedule, weekdays, weekly_target, unit, daily_goal},
-// with emoji and colour null when left on "Auto" (editing: back to automatic). The Schedule
+// with emoji and colour null when left on "Auto". Editing sends them only when changed, so
+// a null there means "back to automatic" and an untouched look stays as it is. The Schedule
 // segments and which details each shows come from GET /api/looks, and the preview's line from
 // POST /api/habits/describe, so this file knows no Schedule itself. App.habits.row(habit) draws one list row.
 
@@ -97,6 +98,9 @@
       suggested: [],
       group: 0,
     };
+    const startLook = {emoji: state.emoji, colour: state.colour};
+    // While an edited Habit stays on Auto, the preview shows the automatic look it has now.
+    const keptAuto = (key) => habit && state[key] === null && startLook[key] === null ? habit[key] : null;
 
     // Preview: the card as it will look.
     const previewEmoji = el("div", {class: "preview-emoji", "aria-hidden": "true"});
@@ -205,7 +209,7 @@
     });
 
     function formValue() {
-      return {
+      const value = {
         name: state.name,
         emoji: state.emoji,
         colour: state.colour,
@@ -215,6 +219,9 @@
         unit: state.unit,
         daily_goal: state.unit.trim() ? state.daily_goal : "",
       };
+      if (habit && state.emoji === startLook.emoji) delete value.emoji;
+      if (habit && state.colour === startLook.colour) delete value.colour;
+      return value;
     }
 
     function drawPickers() {
@@ -283,13 +290,13 @@
 
     // Bring every control in line with the state.
     function paint() {
-      const autoEmoji = state.suggested[0] || "✨";
+      const autoEmoji = keptAuto("emoji") || state.suggested[0] || "✨";
       const shownEmoji = state.emoji || autoEmoji;
       previewEmoji.textContent = shownEmoji;
       previewName.textContent = state.name.trim() || "Your new habit";
       describeSoon();
-      preview.style.setProperty("--c", state.colour || "#7C4DFF");
-      preview.classList.toggle("is-auto-colour", !state.colour);
+      preview.style.setProperty("--c", state.colour || keptAuto("colour") || "#7C4DFF");
+      preview.classList.toggle("is-auto-colour", !state.colour && !keptAuto("colour"));
 
       form.querySelectorAll(".emoji-option").forEach((button) => {
         const picked = button.dataset.emoji === (state.emoji || "");
@@ -329,7 +336,7 @@
       goalInput.disabled = !hasUnit;
       goalInput.placeholder = hasUnit ? "e.g. 20" : "Add a Unit first";
       goalUnit.textContent = hasUnit ? state.unit.trim() : "";
-      form.style.setProperty("--c", state.colour || "#7C4DFF");
+      form.style.setProperty("--c", state.colour || keptAuto("colour") || "#7C4DFF");
     }
 
     // The preview's line, worded by the API as the Habit list will word it; a refusal shows instead.
