@@ -7,12 +7,12 @@ POST /api/habits takes the add sheet as entered:
 
     {"name": "Read", "schedule": "EVERY_DAY" | "ON_THESE_WEEKDAYS" | "WEEKLY_TARGET",
      "weekdays": [0, 2, 4], "weekly_target": 3, "unit": "pages", "daily_goal": 20,
-     "colour": "#3B6CF6", "emoji": "📚"}
+     "colour": "#60A5FA", "icon": "book-open", "emoji": "📚"}
 
-Only the chosen Schedule's setting is used; the Daily goal only with a Unit; colour
-and emoji may be left out (see looks.picked_look). POST /api/habits/describe takes
-the same form and answers the line the Habit list would describe it with, so the
-sheet's preview words it as the list will.
+Only the chosen Schedule's setting is used; the Daily goal only with a Unit; colour,
+icon and emoji may be left out for automatic ones (see looks). POST /api/habits/describe
+takes the same form and answers 200 `{"description", "problem"}`: the line the Habit
+list would describe it with, or why it can't yet, so the sheet's preview stays quiet.
 """
 
 import math
@@ -22,8 +22,8 @@ from habit_tracker.domain import DAILY_GOAL_MUST_BE_POSITIVE, KEEP, PICK_A_WEEKD
 from habit_tracker.schedule import ScheduleChoice, chosen_schedule, describe, edited_schedule
 from habit_tracker.storage import ALL_WEEKDAYS, Settings
 from habit_tracker.web.http import Context, Reply, Request, Routes, Session
-from habit_tracker.web.wording import for_the_app
 from habit_tracker.web.looks import edited_look, look_of, picked_look, picker_choices, restyle
+from habit_tracker.web.wording import for_the_app
 
 routes = Routes()
 
@@ -42,7 +42,7 @@ def list_habits(request: Request, context: Context):
 
 @routes.get("/api/looks")
 def looks(request: Request, context: Context):
-    """What the pickers offer; ?name= puts the emojis that suit that name first."""
+    """What the pickers offer: gems, icons and emojis, with what suits ?name=."""
     return picker_choices(request.query.get("name", ""))
 
 
@@ -50,7 +50,7 @@ def looks(request: Request, context: Context):
 def add_habit(request: Request, context: Context):
     body = _body(request)
     name = _text(body.get("name"))
-    look = picked_look(name, body.get("colour"), body.get("emoji"))
+    look = picked_look(body)
     weekdays, target = chosen_schedule(*_schedule_sent(body))
     unit, goal = _unit_and_goal(body)
     with context.open() as session:
@@ -85,8 +85,8 @@ def describe_form(request: Request, context: Context):
 
 @routes.patch("/api/habits/<habit_id>")
 def edit_habit(request: Request, context: Context):
-    """Change what the edit sheet sent; a field left out stays as it is, and a colour or emoji
-    sent as null goes back to automatic."""
+    """Change what the edit sheet sent; a field left out stays as it is, and a colour, icon or
+    emoji sent as null goes back to automatic."""
     body = _body(request)
     today = context.today()
     rename = _text(body["name"]) if "name" in body else None
@@ -96,7 +96,7 @@ def edit_habit(request: Request, context: Context):
     goal = form_values.daily_goal(body["daily_goal"]) if "daily_goal" in body and unit is not None else KEEP
     with context.open() as session:
         habit_id, old_name = session.habit_at(request.params["habit_id"])
-        look = edited_look(session.storage.chosen_look(habit_id), rename or old_name, body)
+        look = edited_look(session.storage.chosen_look(habit_id), body)
         message = session.tracker.edit(
             old_name, today, weekdays=weekdays, weekly_target=target,
             unit=unit, daily_goal=goal, rename=rename,
@@ -140,17 +140,20 @@ def _row_named(session: Session, name: str, today) -> dict:
 
 def habit_row(session: Session, name: str, settings: Settings) -> dict:
     """One Habit as the Habits tab lists it, with what an edit sheet needs to start from:
-    its settings, and which looks were chosen (null for each left automatic)."""
+    its settings, its looks, and which looks were chosen (null for each left automatic)."""
     habit_id = session.habit_id(name)
-    look = look_of(session.storage, habit_id)
+    look = look_of(session.storage, habit_id, name)
     chosen = session.storage.chosen_look(habit_id)
     return {
         "id": habit_id,
         "name": name,
         "description": describe(settings),
         "colour": look.colour,
+        "gem": look.gem,
+        "icon": look.icon,
         "emoji": look.emoji,
         "chosen_colour": chosen.colour,
+        "chosen_icon": chosen.icon,
         "chosen_emoji": chosen.emoji,
         "schedule": ScheduleChoice.of(settings).name,
         "weekdays": [int(day) for day in settings.weekdays],

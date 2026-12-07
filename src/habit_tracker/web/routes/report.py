@@ -44,7 +44,7 @@ def report_for(day: date, context: Context) -> dict:
 def report_card(session: Session, line: ReportLine) -> dict:
     """One Habit's card: its Daily Report line, worded as the CLI words it, and its looks."""
     habit_id = session.habit_id(line.name)
-    look = look_of(session.storage, habit_id)
+    look = look_of(session.storage, habit_id, line.name)
     return {
         "id": habit_id,
         "name": line.name,
@@ -58,6 +58,8 @@ def report_card(session: Session, line: ReportLine) -> dict:
         "goal": line.daily_goal,
         "unit": line.unit,
         "colour": look.colour,
+        "gem": look.gem,
+        "icon": look.icon,
         "emoji": look.emoji,
     }
 

@@ -51,11 +51,12 @@ CREATE TABLE IF NOT EXISTS entries (
 CREATE TABLE IF NOT EXISTS habit_looks (
     habit_id INTEGER PRIMARY KEY REFERENCES habits(id) ON DELETE CASCADE,
     colour TEXT,
-    emoji TEXT
+    emoji TEXT,
+    icon TEXT
 );
 """
-# habit_looks is the web app's: a Habit's chosen card colour and emoji (NULL: not chosen).
-# Neither the domain nor the CLI reads it.
+# habit_looks is the web app's: a Habit's chosen gem colour, icon and emoji (NULL: not chosen).
+# Neither the domain nor the CLI reads it. Databases from before icons gain the column on opening.
 
 ALL_WEEKDAYS = "0123456"
 
@@ -101,10 +102,11 @@ class StoredEntry(NamedTuple):
 
 
 class ChosenLook(NamedTuple):
-    """The web app's chosen card colour and emoji for a Habit; None for each left automatic."""
+    """The web app's chosen colour, emoji and icon for a Habit; None for each left automatic."""
 
     colour: str | None = None
     emoji: str | None = None
+    icon: str | None = None
 
 
 class Storage:
@@ -112,6 +114,14 @@ class Storage:
         self._db = sqlite3.connect(path)
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.executescript(SCHEMA)
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """Upgrade a database made before habit_looks had an icon column, in place."""
+        columns = {row[1] for row in self._db.execute("PRAGMA table_info(habit_looks)")}
+        if "icon" not in columns:
+            with self._db:
+                self._db.execute("ALTER TABLE habit_looks ADD COLUMN icon TEXT")
 
     def close(self) -> None:
         self._db.close()
@@ -258,21 +268,21 @@ class Storage:
         return row is not None
 
     def chosen_look(self, habit_id: int) -> ChosenLook:
-        """The colour and emoji chosen for a Habit in the web app; None for each not chosen."""
+        """The colour, emoji and icon chosen for a Habit in the web app; None for each not chosen."""
         row = self._db.execute(
-            "SELECT colour, emoji FROM habit_looks WHERE habit_id = ?", (habit_id,)
+            "SELECT colour, emoji, icon FROM habit_looks WHERE habit_id = ?", (habit_id,)
         ).fetchone()
         return ChosenLook(*row) if row else ChosenLook()
 
     def set_look(self, habit_id: int, look: ChosenLook) -> None:
-        """Choose a Habit's colour and emoji; None leaves that one to its default (both None: forget the row)."""
+        """Choose a Habit's looks; None leaves that one to its default (all None: forget the row)."""
         with self._db:
             if look == ChosenLook():
                 self._db.execute("DELETE FROM habit_looks WHERE habit_id = ?", (habit_id,))
             else:
                 self._db.execute(
-                    "INSERT OR REPLACE INTO habit_looks (habit_id, colour, emoji) VALUES (?, ?, ?)",
-                    (habit_id, look.colour, look.emoji),
+                    "INSERT OR REPLACE INTO habit_looks (habit_id, colour, emoji, icon) VALUES (?, ?, ?, ?)",
+                    (habit_id, look.colour, look.emoji, look.icon),
                 )
 
     def delete_habit(self, habit_id: int) -> None:

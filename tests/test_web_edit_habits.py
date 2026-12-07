@@ -110,8 +110,8 @@ def test_the_colour_and_emoji_can_go_back_to_automatic(web):
 
     assert response.json["message"] == "Updated Origami"
     habit = _habit(web, "Origami")
-    # Habit id 1's default colour and emoji: nothing in "Origami" suggests one.
-    assert (habit["colour"], habit["emoji"]) == ("#E0435A", "🌱")
+    # Habit id 1's automatic gem (Ruby) and icon (sparkles, drawn as ✨): nothing in "Origami" suggests one.
+    assert (habit["colour"], habit["emoji"]) == ("#FF5A7A", "✨")
     assert (habit["chosen_colour"], habit["chosen_emoji"]) == (None, None)
 
 
@@ -236,4 +236,4 @@ def test_delete_with_the_name_typed_in_any_case_removes_the_habit_its_history_an
     # A new Habit of the same name starts afresh: no Entries and the default looks, not the old ones.
     web.post("/api/habits", json={"name": "Read", "unit": "pages"})
     card = web.get("/api/report").json["due"][0]
-    assert (card["total"], card["colour"], card["emoji"]) == (0, "#E0435A", "📚")
+    assert (card["total"], card["colour"], card["emoji"]) == (0, "#60A5FA", "📚")
