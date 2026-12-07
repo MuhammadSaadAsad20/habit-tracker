@@ -144,6 +144,10 @@ class Storage:
         ).fetchone()
         return Habit(*row) if row else None
 
+    def habit_by_id(self, habit_id: int) -> Habit | None:
+        row = self._db.execute("SELECT id, name FROM habits WHERE id = ?", (habit_id,)).fetchone()
+        return Habit(*row) if row else None
+
     def habits(self) -> list[Habit]:
         rows = self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
         return [Habit(*row) for row in rows]

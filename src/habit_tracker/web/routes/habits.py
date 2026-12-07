@@ -1,4 +1,7 @@
-"""Habits: GET/POST /api/habits and GET /api/looks (ticket 04); PATCH/DELETE /api/habits/<name>, archive, restore (ticket 05).
+"""Habits: GET/POST /api/habits and GET /api/looks; PATCH/DELETE /api/habits/<id>, archive, restore.
+
+Habits are addressed by id in URLs, so any name (one with a "/" too) works; an
+unknown id is a 404 `{"error": "No such Habit."}`. List rows carry `id`.
 
 POST /api/habits takes the add sheet as entered:
 
@@ -65,7 +68,7 @@ def describe_form(request: Request, context: Context):
     return {"description": describe(Settings(days, unit, goal, target))}
 
 
-@routes.patch("/api/habits/<name>")
+@routes.patch("/api/habits/<habit_id>")
 def edit_habit(request: Request, context: Context):
     """Change what the edit sheet sent; a field left out stays as it is, and a colour or emoji
     sent as null goes back to automatic."""
@@ -77,38 +80,39 @@ def edit_habit(request: Request, context: Context):
     # As on the add sheet, the Daily goal goes with a Unit: removing the Unit drops it.
     goal = form_values.daily_goal(body["daily_goal"]) if "daily_goal" in body and unit is not None else KEEP
     with context.open() as session:
-        habit_id = session.habit_id(request.params["name"])
-        look = edited_look(session.storage.chosen_look(habit_id), rename or request.params["name"], body)
+        habit_id, old_name = session.habit_at(request.params["habit_id"])
+        look = edited_look(session.storage.chosen_look(habit_id), rename or old_name, body)
         message = session.tracker.edit(
-            request.params["name"], today, weekdays=weekdays, weekly_target=target,
+            old_name, today, weekdays=weekdays, weekly_target=target,
             unit=unit, daily_goal=goal, rename=rename,
         )
-        name = session.tracker.habit_name(rename or request.params["name"])
+        name = session.storage.habit_by_id(habit_id).name
         if restyle(session.storage, habit_id, look) and message.startswith("Nothing to change"):
             message = f"Updated {name}."
         return {"message": message, "habit": _row_named(session, name, today)}
 
 
-@routes.post("/api/habits/<name>/archive")
+@routes.post("/api/habits/<habit_id>/archive")
 def archive_habit(request: Request, context: Context):
     with context.open() as session:
-        return {"message": session.tracker.archive(request.params["name"], context.today())}
+        habit = session.habit_at(request.params["habit_id"])
+        return {"message": session.tracker.archive(habit.name, context.today())}
 
 
-@routes.post("/api/habits/<name>/restore")
+@routes.post("/api/habits/<habit_id>/restore")
 def restore_habit(request: Request, context: Context):
     with context.open() as session:
-        return {"message": session.tracker.restore(request.params["name"], context.today())}
+        habit = session.habit_at(request.params["habit_id"])
+        return {"message": session.tracker.restore(habit.name, context.today())}
 
 
-@routes.delete("/api/habits/<name>")
+@routes.delete("/api/habits/<habit_id>")
 def delete_habit(request: Request, context: Context):
     """Delete a Habit, its history and its looks, if `confirmation` is its name typed out."""
     confirmation = _body(request).get("confirmation")
     with context.open() as session:
-        message = session.tracker.delete(
-            request.params["name"], confirmation if isinstance(confirmation, str) else ""
-        )
+        habit = session.habit_at(request.params["habit_id"])
+        message = session.tracker.delete(habit.name, confirmation if isinstance(confirmation, str) else "")
     return {"message": message}
 
 
@@ -126,6 +130,7 @@ def habit_row(session: Session, name: str, settings: Settings) -> dict:
     look = look_of(session.storage, habit_id)
     chosen = session.storage.chosen_look(habit_id)
     return {
+        "id": habit_id,
         "name": name,
         "description": describe(settings),
         "colour": look.colour,

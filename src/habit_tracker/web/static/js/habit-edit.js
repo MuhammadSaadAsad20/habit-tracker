@@ -1,15 +1,15 @@
 // Editing a Habit (ticket 05): tapping a row in the Habits tab opens App.habits.openSheet
-// filled in from that row, sending PATCH /api/habits/<name>. Under the form sit Archive
+// filled in from that row, sending PATCH /api/habits/<id>. Under the form sit Archive
 // (or Restore for an Archived Habit) and Delete, which asks you to type the name first.
 //
 //   App.habits.edit(row, {archived})   open the edit sheet for a GET /api/habits row
-//   App.habits.restore(name)           restore an Archived Habit, toast it and reload the tab
+//   App.habits.restore(habit)          restore an Archived Habit (a row or its name), toast it and reload the tab
 
 (function () {
   "use strict";
 
   const {el} = App.ui;
-  const path = (name, more = "") => `/api/habits/${encodeURIComponent(name)}${more}`;
+  const path = (habit, more = "") => `/api/habits/${habit.id}${more}`;
 
   function edit(habit, {archived = false} = {}) {
     let editSheet = null;
@@ -24,7 +24,7 @@
         icon: "♻️", tone: "restore", title: "Restore",
         text: "Bring it back to Today. Its Streak picks up where it left off.",
         label: "Restore", run: async () => {
-          const reply = await App.api.post(path(habit.name, "/restore"));
+          const reply = await App.api.post(path(habit, "/restore"));
           App.ui.confetti({count: 40, power: 0.8});
           closeAndReload(reply.message);
         }})
@@ -32,8 +32,8 @@
         icon: "📦", tone: "archive", title: "Archive",
         text: "Set it aside. It leaves Today, keeps its history, and you can restore it any time.",
         label: "Archive", run: async () => {
-          const reply = await App.api.post(path(habit.name, "/archive"));
-          closeAndReload(reply.message, {action: {label: "Undo", run: () => restore(habit.name)}});
+          const reply = await App.api.post(path(habit, "/archive"));
+          closeAndReload(reply.message, {action: {label: "Undo", run: () => restore(habit)}});
         }});
     const deleteCard = actionCard({
       icon: "🗑️", tone: "danger", title: "Delete for good",
@@ -45,7 +45,7 @@
       title: archived ? "Edit archived habit" : "Edit habit",
       submitLabel: "Save changes",
       habit,
-      save: (form) => App.api.patch(path(habit.name), form),
+      save: (form) => App.api.patch(path(habit), form),
       extra: el("div", {class: "edit-actions"},
         el("h3", {class: "edit-actions-title"}, "More"), archiveCard, deleteCard),
     });
@@ -53,9 +53,14 @@
     return editSheet;
   }
 
-  async function restore(name) {
+  // The error toast knows only the Archived Habit's name, so a name is looked up for its id.
+  async function restore(habit) {
     try {
-      const reply = await App.api.post(path(name, "/restore"));
+      if (typeof habit === "string") {
+        const {archived} = await App.api.get("/api/habits");
+        habit = archived.find((row) => row.name === habit) || {id: 0};
+      }
+      const reply = await App.api.post(path(habit, "/restore"));
       App.ui.toast(reply.message);
       App.reload();
     } catch (err) {
@@ -118,7 +123,7 @@
       if (!matches()) return;
       go.disabled = true;
       try {
-        const reply = await App.api.delete(path(habit.name), {confirmation: input.value});
+        const reply = await App.api.delete(path(habit), {confirmation: input.value});
         sheet.close();
         closeEditor();
         App.ui.toast(`🗑️ ${reply.message}`);

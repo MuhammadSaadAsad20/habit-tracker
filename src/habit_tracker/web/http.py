@@ -4,10 +4,11 @@ A route module declares its own table and handlers:
 
     routes = Routes()
 
-    @routes.post("/api/habits/<name>/archive")
+    @routes.post("/api/habits/<habit_id>/archive")
     def archive(request: Request, context: Context):
         with context.open() as session:
-            return {"message": session.tracker.archive(request.params["name"], context.today())}
+            habit = session.habit_at(request.params["habit_id"])
+            return {"message": session.tracker.archive(habit.name, context.today())}
 
 A handler returns a JSON-able payload (sent with 200) or a `Reply` for another
 status. A `HabitError` it raises becomes 400 `{"error": message}`; `NotFound`
@@ -25,7 +26,7 @@ from typing import Any
 from urllib.parse import parse_qs
 
 from habit_tracker.domain import HabitError, Tracker
-from habit_tracker.storage import Storage
+from habit_tracker.storage import Habit, Storage
 
 
 class NotFound(Exception):
@@ -71,6 +72,13 @@ class Session:
     def habit_id(self, name: str) -> int:
         """The id of the Habit named `name` (any case); an unknown name gets the domain's message."""
         return self.storage.find_habit(self.tracker.habit_name(name)).id
+
+    def habit_at(self, habit_id: str) -> Habit:
+        """The Habit a URL's `<habit_id>` names; NotFound (a 404) when there is none."""
+        habit = self.storage.habit_by_id(int(habit_id)) if habit_id.isdigit() else None
+        if habit is None:
+            raise NotFound("No such Habit.")
+        return habit
 
 
 class Context:
