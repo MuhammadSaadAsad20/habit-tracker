@@ -6,11 +6,15 @@ Spec: `.scratch/habit-tracker-web-app/spec.md` (stories 14, 19, 20, 24, 25)
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `habit_looks` is created with `CREATE TABLE IF NOT EXISTS` and cascades on delete; an existing database upgrades in place; the CLI's output is unchanged
-- [ ] API tests: each **Schedule** choice adds a **Habit** whose description matches what `habit list` shows; chosen colour and emoji are kept and shown in the report; unpicked ones default
-- [ ] API tests: blank name, duplicate name, no weekdays, target 0 or 8, goal 0 are each refused with the domain's message and add nothing
-- [ ] API test: **Archived** **Habits** are listed apart
-- [ ] The list and add sheet work, checked by hand at phone size, with a screenshot in the comments
-- [ ] All existing tests still pass
+- [x] `habit_looks` is created with `CREATE TABLE IF NOT EXISTS` and cascades on delete; an existing database upgrades in place; the CLI's output is unchanged
+- [x] API tests: each **Schedule** choice adds a **Habit** whose description matches what `habit list` shows; chosen colour and emoji are kept and shown in the report; unpicked ones default
+- [x] API tests: blank name, duplicate name, no weekdays, target 0 or 8, goal 0 are each refused with the domain's message and add nothing
+- [x] API test: **Archived** **Habits** are listed apart
+- [x] The list and add sheet work, checked by hand at phone size, with a screenshot in the comments
+- [x] All existing tests still pass
+
+## Comments
+
+Built test-first in c6b3471 and 9490909, merged in 5c54f57. `habit_looks` table; unpicked emoji suits the name where it can. Hand check: `screenshots/04-habits.png`, `04-habits-sheet.png`. Code review fixes merged in c07c75e. Integration branch `web-app`, 268 tests green.

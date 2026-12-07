@@ -6,10 +6,14 @@ Spec: `.scratch/habit-tracker-web-app/spec.md` (stories 21-23, 31)
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] API tests: renaming keeps history; changing the **Schedule**, **Unit** or **Daily goal** takes effect from today and a past **Day**'s report keeps the old settings; removing the **Unit** drops the goal; "nothing to change" is reported as the domain words it; edit errors are refused with the domain's message
-- [ ] API tests: archive hides the **Habit** from the report and lists it as **Archived**; restore brings it back; the reworded messages contain no `habit ` command
-- [ ] API tests: delete is refused unless the typed name matches (case-insensitive) and then removes the **Habit**, its history and its looks
-- [ ] The edit sheet, archive/restore and delete confirmation work, checked by hand at phone size, with a screenshot in the comments
-- [ ] All existing tests still pass
+- [x] API tests: renaming keeps history; changing the **Schedule**, **Unit** or **Daily goal** takes effect from today and a past **Day**'s report keeps the old settings; removing the **Unit** drops the goal; "nothing to change" is reported as the domain words it; edit errors are refused with the domain's message
+- [x] API tests: archive hides the **Habit** from the report and lists it as **Archived**; restore brings it back; the reworded messages contain no `habit ` command
+- [x] API tests: delete is refused unless the typed name matches (case-insensitive) and then removes the **Habit**, its history and its looks
+- [x] The edit sheet, archive/restore and delete confirmation work, checked by hand at phone size, with a screenshot in the comments
+- [x] All existing tests still pass
+
+## Comments
+
+Built test-first in f475df0 and 36162e6, merged in ccf0c59. `web/wording.py` rewords CLI-command messages for every endpoint. Hand check: `screenshots/05-edit.png`, `05-delete.png`. Code review fixes merged in c07c75e. Integration branch `web-app`, 268 tests green.

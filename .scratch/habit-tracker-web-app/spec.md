@@ -1,6 +1,6 @@
 # Spec: habit-tracker web app v1
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

@@ -6,9 +6,13 @@ Spec: `.scratch/habit-tracker-web-app/spec.md` (stories 8, 10, 11, 30)
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] API tests: checking in makes the row done and extends its **Streak**; unchecking reverses it; messages match the domain's wording; errors come back as 400 with the domain's message and change nothing
-- [ ] API test: the report says when every due **Habit** is **Done**, so the page knows when to celebrate
-- [ ] The button, Done look, toast and confetti work, checked by hand at phone size, with a screenshot in the comments
-- [ ] All existing tests still pass
+- [x] API tests: checking in makes the row done and extends its **Streak**; unchecking reverses it; messages match the domain's wording; errors come back as 400 with the domain's message and change nothing
+- [x] API test: the report says when every due **Habit** is **Done**, so the page knows when to celebrate
+- [x] The button, Done look, toast and confetti work, checked by hand at phone size, with a screenshot in the comments
+- [x] All existing tests still pass
+
+## Comments
+
+Built test-first in 91256ff and 4ab041c, merged in 0298608. The report carries an `all_done` flag for the celebration. Hand check: `screenshots/02-checkins.png`. Code review fixes merged in c07c75e. Integration branch `web-app`, 268 tests green.
