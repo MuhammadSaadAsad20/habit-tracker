@@ -15,7 +15,7 @@ from importlib import resources
 from pathlib import Path
 
 from habit_tracker.domain import ArchivedHabitError, HabitError
-from habit_tracker.web.http import Context, NotFound, Reply, Request
+from habit_tracker.web.http import Context, NotFound, Refused, Reply, Request
 from habit_tracker.web.routes import ROUTE_TABLES
 from habit_tracker.web.wording import for_the_app
 
@@ -29,8 +29,8 @@ CONTENT_TYPES = {
     ".json": "application/json",
 }
 
-STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 404: "404 Not Found",
-               405: "405 Method Not Allowed"}
+STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 403: "403 Forbidden",
+               404: "404 Not Found", 405: "405 Method Not Allowed", 413: "413 Content Too Large"}
 
 
 def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):
@@ -41,7 +41,7 @@ def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):
     def app(environ, start_response):
         request = Request.from_environ(environ)
         if request.path.startswith("/api/"):
-            status, headers, body = _api(request, context)
+            status, headers, body = _api(request, context, environ)
         else:
             status, headers, body = _static(request, static)
         start_response(STATUS_TEXT.get(status, f"{status} Unknown"), headers)
@@ -50,9 +50,16 @@ def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):
     return app
 
 
-def _api(request: Request, context: Context) -> tuple[int, list[tuple[str, str]], bytes]:
+def _api(request: Request, context: Context, environ) -> tuple[int, list[tuple[str, str]], bytes]:
     try:
+        if request.is_write:
+            _refuse_cross_site(request, environ)
+            request.body = _read_body(environ)
+        else:
+            request.body = {}
         reply = _dispatch(request, context)
+    except Refused as refused:
+        reply = Reply(refused.status, {"error": str(refused)})
     except HabitError as error:
         reply = Reply(400, {"error": for_the_app(str(error))})
         if isinstance(error, ArchivedHabitError):  # The app's error toast offers Restore.
@@ -64,6 +71,29 @@ def _api(request: Request, context: Context) -> tuple[int, list[tuple[str, str]]
     body = json.dumps(reply.payload, ensure_ascii=False).encode("utf-8")
     headers = [("Content-Type", "application/json; charset=utf-8"), ("Cache-Control", "no-store")]
     return reply.status, headers, body
+
+
+def _refuse_cross_site(request: Request, environ) -> None:
+    """Writes must be JSON (so a browser asks before sending one cross-site) and come from this app's own page."""
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if content_type != "application/json":
+        raise Refused(403, "Changes must be sent as JSON.")
+    origin = request.headers.get("origin")
+    own_origin = f"{environ.get('wsgi.url_scheme', 'http')}://{request.headers.get('host', '')}"
+    if origin is not None and origin != own_origin:
+        raise Refused(403, "Changes are only accepted from this app's own page.")
+    if request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
+        raise Refused(403, "Changes are only accepted from this app's own page.")
+
+
+def _read_body(environ):
+    """The JSON body of an API write, as a Python value."""
+    length = int(environ.get("CONTENT_LENGTH") or 0)
+    raw = environ["wsgi.input"].read(length) if length else b""
+    try:
+        return json.loads(raw) if raw else {}
+    except ValueError:
+        raise HabitError("The request body isn't valid JSON.") from None
 
 
 def _dispatch(request: Request, context: Context) -> Reply:
