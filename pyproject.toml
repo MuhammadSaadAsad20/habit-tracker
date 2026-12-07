@@ -16,7 +16,7 @@ habit-web = "habit_tracker.web.__main__:main"
 habit-app = "habit_tracker.app:main"
 
 [tool.setuptools.package-data]
-"habit_tracker.web" = ["static/*", "static/*/*"]
+"habit_tracker.web" = ["static/**/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

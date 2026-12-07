@@ -1,0 +1,624 @@
+/* Components: the pieces every screen is built from. JavaScript builders live in js/ui.js and
+   js/overlays.js; each class below names the builder that makes it.
+
+   .icon (.icon-sm 16 / default 20 / .icon-lg 24 / .icon-xl 32)   App.ui.icon(name)
+   .glyph            a Habit's icon (or legacy emoji) in its gem on a tinted tile   App.ui.glyph(habit)
+   .button           .button-primary (gem fill, dark ink) · .button-secondary (glass)
+                     · .button-quiet (text only) · .button-danger · .button-block   App.ui.button(...)
+   .icon-button      a 44px round icon-only button with an aria-label  App.ui.iconButton(...)
+                     .is-glass gives it a glass disc; .is-gem fills it with the gem
+   .glass-card       translucent card, hairline border, inner top light   App.ui.card(...)
+                     .is-interactive adds hover/press; .is-glowing adds the gem halo
+   .ring             one progress ring; .multi-ring a set of concentric rings  App.ui.ring / multiRing
+   .chip             a small pill (filters, quick amounts); [aria-pressed=true] is picked
+   .field            label + input + hint + .field-error under the input
+   .skeleton         shimmer placeholders: .skeleton-card, .skeleton-line   App.ui.skeleton(kind)
+   .empty-state      icon, title, text and one action   App.ui.emptyState(...)
+   .menu             the ⋯ action menu (a <dialog>)     App.ui.menu / menuButton (js/overlays.js)
+   .dialog           native <dialog>; .dialog-sheet (bottom), .dialog-full, .dialog-center
+                     with .dialog-head, .dialog-body and a sticky .dialog-foot   App.ui.dialog(...)
+   .toast            the single toast in .toast-slot      App.ui.toast(...)
+   .pad              the number pad                        App.ui.numberPad(...)
+   .bloom            the one celebration                   App.ui.celebrate()
+*/
+
+/* Icons */
+.icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vertical-align: middle;
+}
+
+.icon-sm { width: 16px; height: 16px; stroke-width: 2; }
+.icon-lg { width: 24px; height: 24px; }
+.icon-xl { width: 32px; height: 32px; stroke-width: 1.5; }
+
+/* A Habit's look: its icon in its gem, on a faint tile of the same gem. */
+.glyph {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--glyph-size, 44px);
+  height: var(--glyph-size, 44px);
+  border-radius: calc(var(--glyph-size, 44px) * 0.32);
+  color: var(--gem);
+  background:
+    radial-gradient(120% 120% at 30% 0%, color-mix(in oklab, var(--gem) 26%, transparent), transparent 70%),
+    color-mix(in oklab, var(--gem) 10%, var(--bg-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 22%, transparent), inset 0 1px 0 var(--highlight);
+  font-size: calc(var(--glyph-size, 44px) * 0.5);
+  line-height: 1;
+}
+
+.glyph .icon { width: 52%; height: 52%; }
+
+/* Buttons */
+.button {
+  --focus-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-full);
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.button:active:not(:disabled) { transform: scale(0.97); }
+.button:disabled { opacity: 0.4; }
+.button .icon { width: 18px; height: 18px; stroke-width: 2; }
+
+.button-primary {
+  color: var(--ink);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gem) 82%, white), var(--gem));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 24px color-mix(in oklab, var(--gem) 30%, transparent);
+}
+
+.button-primary:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--glow-strong); }
+
+.button-secondary {
+  color: var(--text);
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 1px var(--stroke), inset 0 1px 0 var(--highlight);
+}
+
+.button-secondary:hover:not(:disabled) { background: var(--glass-press); }
+
+.button-quiet { color: var(--text-2); background: transparent; padding: 0 var(--space-3); }
+.button-quiet:hover:not(:disabled) { color: var(--text); background: var(--glass); }
+
+.button-danger {
+  --gem: var(--danger);
+  color: var(--ink);
+  background: var(--danger);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 8px 24px rgba(255, 90, 122, 0.25);
+}
+
+.button-danger-quiet { color: var(--danger); background: var(--danger-soft); }
+
+.button-block { width: 100%; min-height: 52px; }
+
+/* Icon-only buttons: always 44px to tap, always named. */
+.icon-button {
+  --focus-radius: var(--radius-full);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-2);
+  background: transparent;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.icon-button:hover:not(:disabled) { color: var(--text); background: var(--glass-hover); }
+.icon-button:active:not(:disabled) { transform: scale(0.92); background: var(--glass-press); }
+.icon-button:disabled { opacity: 0.35; }
+
+.icon-button.is-glass {
+  color: var(--text);
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 1px var(--stroke), inset 0 1px 0 var(--highlight);
+}
+
+.icon-button.is-gem {
+  color: var(--ink);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--gem) 82%, white), var(--gem));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), var(--glow);
+}
+
+/* Glass card */
+.glass-card {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 0 0 1px var(--stroke), var(--shadow-1);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  transition: background-color var(--dur) var(--ease-out), box-shadow var(--dur-slow) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.glass-card.is-interactive { cursor: pointer; }
+.glass-card.is-interactive:hover { background-color: var(--glass); }
+.glass-card.is-interactive:active { transform: scale(0.985); }
+
+.glass-card.is-glowing {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--gem) 34%, transparent),
+    inset 0 1px 0 var(--highlight),
+    0 0 32px -6px color-mix(in oklab, var(--gem) 38%, transparent);
+}
+
+/* Progress rings. The track is a hairline; the fill sweeps with --dur-ring. */
+.ring { position: relative; display: inline-grid; place-items: center; flex-shrink: 0; }
+.ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.ring-track { fill: none; stroke: rgba(255, 255, 255, 0.08); }
+
+.ring-fill {
+  fill: none;
+  stroke: var(--gem);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--gem) 70%, transparent));
+  transition: stroke-dashoffset var(--dur-ring) var(--ease-out);
+}
+
+.ring-fill.is-empty { opacity: 0; }
+.ring-centre { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+
+/* Chips */
+.chip {
+  --focus-radius: var(--radius-full);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-2);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+
+.chip:hover { color: var(--text); }
+.chip[aria-pressed="true"], .chip[aria-checked="true"], .chip.is-on {
+  color: var(--text);
+  background: color-mix(in oklab, var(--gem) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 55%, transparent);
+}
+
+/* Form fields */
+.field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; margin: 0; padding: 0; border: 0; }
+.field-label { font-size: 13px; font-weight: var(--weight-medium); color: var(--text-2); padding: 0; }
+.field-hint { margin-left: var(--space-2); color: var(--text-3); font-weight: var(--weight-regular); }
+
+.field-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+  font-size: var(--text-md);
+  transition: box-shadow var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+
+.field-input::placeholder { color: var(--text-3); }
+.field-input:hover { background: var(--glass-hover); }
+.field-input:focus-visible, .field-input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.field-input:disabled { opacity: 0.5; }
+.field-input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger); }
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: #FF8DA3;
+  font-size: var(--text-sm);
+}
+
+/* Skeletons: the shape of what is loading, shimmering (still when motion is reduced). */
+.skeleton { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.skeleton-block {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+}
+
+.skeleton-block::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+  animation: shimmer 1.6s var(--ease-out) infinite;
+}
+
+.skeleton-hero { height: 200px; border-radius: var(--radius-lg); margin-bottom: var(--space-3); }
+.skeleton-card { height: 76px; }
+.skeleton-line { height: 14px; width: 40%; border-radius: var(--radius-full); margin: var(--space-4) var(--space-1) var(--space-1); }
+
+@keyframes shimmer { to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block::after { animation: none; display: none; }
+}
+
+/* Empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+.empty-state-art {
+  --glyph-size: 72px;
+  margin-bottom: var(--space-2);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 30%, transparent), var(--glow);
+}
+
+.empty-state p { max-width: 30ch; color: var(--text-2); }
+.empty-state .button { margin-top: var(--space-3); }
+
+/* ⋯ action menu: a glass list anchored to its button (js/overlays.js places it). */
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: var(--space-1);
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 2 * var(--space-4)));
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: rgba(28, 28, 38, 0.86);
+  box-shadow: inset 0 0 0 1px var(--stroke-strong), var(--shadow-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  transform-origin: var(--menu-origin, top right);
+  animation: menu-in var(--dur) var(--ease-out);
+}
+
+.menu::backdrop { background: rgba(4, 4, 8, 0.35); animation: fade-in var(--dur) var(--ease-out); }
+.menu.is-closing { animation: menu-out var(--dur-fast) var(--ease-in) forwards; }
+.menu.is-closing::backdrop { animation: fade-out var(--dur-fast) var(--ease-in) forwards; }
+
+.menu-item {
+  --focus-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.menu-item .icon { color: var(--text-2); }
+.menu-item:hover, .menu-item:focus-visible { background: var(--glass-press); outline: none; }
+.menu-item.is-danger, .menu-item.is-danger .icon { color: #FF7D96; }
+.menu-item:disabled { opacity: 0.4; }
+.menu-divider { height: 1px; margin: var(--space-1) var(--space-2); background: var(--stroke); }
+
+@keyframes menu-in { from { opacity: 0; transform: scale(0.94); } }
+@keyframes menu-out { to { opacity: 0; transform: scale(0.96); } }
+
+/* Dialogs: native <dialog> opened with showModal(), so focus is trapped, the page is inert and
+   Escape closes only the top one. */
+.dialog {
+  --dialog-pad: var(--space-5);
+  max-width: var(--content-width);
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--stroke), var(--shadow-3);
+  overflow: hidden;
+}
+
+.dialog[open] { display: flex; flex-direction: column; }
+html:has(dialog[open]) { overflow: hidden; }
+.dialog::backdrop { background: var(--scrim); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in var(--dur) var(--ease-out); }
+.dialog.is-closing::backdrop { animation: fade-out var(--dur) var(--ease-in) forwards; }
+
+/* A bottom sheet, up to 92% of the screen. */
+.dialog-sheet {
+  inset: auto 0 0 0;
+  max-height: 92dvh;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: linear-gradient(180deg, #1A1A24, var(--bg-raised) 120px);
+  animation: sheet-in var(--dur-slow) var(--ease-out);
+}
+
+.dialog-sheet.is-closing { animation: sheet-out var(--dur) var(--ease-in) forwards; }
+
+.dialog-sheet::before {
+  content: "";
+  align-self: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 5px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--stroke-strong);
+}
+
+/* The whole screen (Delete confirmation, Add/Edit): footer stays above the keyboard. */
+.dialog-full {
+  inset: 0;
+  max-height: none;
+  height: 100dvh;
+  max-width: var(--content-width);
+  padding-top: var(--safe-top);
+  animation: sheet-in var(--dur-slow) var(--ease-out);
+}
+
+.dialog-full.is-closing { animation: sheet-out var(--dur) var(--ease-in) forwards; }
+
+.dialog-center {
+  inset: 0;
+  margin: auto;
+  width: calc(100% - 2 * var(--space-5));
+  max-width: 400px;
+  height: fit-content;
+  border-radius: var(--radius-lg);
+  animation: pop-in var(--dur) var(--ease-out);
+}
+
+.dialog-center.is-closing { animation: fade-out var(--dur-fast) var(--ease-in) forwards; }
+
+@media (min-width: 560px) {
+  .dialog-sheet { inset: 0; margin: auto; height: fit-content; max-height: 86dvh; border-radius: var(--radius-lg); }
+  .dialog-sheet::before { display: none; }
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-shrink: 0;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--dialog-pad);
+}
+
+.dialog-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dialog-title:focus { outline: none; }
+
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-1) var(--dialog-pad) var(--dialog-pad);
+}
+
+.dialog-foot {
+  display: flex;
+  gap: var(--space-3);
+  flex-shrink: 0;
+  padding: var(--space-3) var(--dialog-pad) calc(var(--space-3) + var(--safe-bottom));
+  background: linear-gradient(180deg, rgba(20, 20, 28, 0.6), var(--bg-raised) 40%);
+  box-shadow: 0 -1px 0 var(--stroke);
+}
+
+.dialog-foot .button { flex: 1; min-height: 52px; }
+
+@keyframes sheet-in { from { transform: translateY(100%); } }
+@keyframes sheet-out { to { transform: translateY(100%); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+
+/* Toast: one slot above the tab bar; the newest replaces the last. */
+.toast-slot {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-6));
+  z-index: 40;
+  width: calc(100% - 2 * var(--space-4));
+  max-width: calc(var(--content-width) - 2 * var(--space-4));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Beside the floating +, the toast takes the space to its left. */
+.has-fab .toast-slot {
+  left: max(var(--space-4), calc(50% - var(--content-width) / 2 + var(--space-4)));
+  bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-3) + var(--space-4));
+  width: auto;
+  right: max(calc(var(--space-4) + 58px + var(--space-3)), calc(50% - var(--content-width) / 2 + var(--space-4) + 58px + var(--space-3)));
+  max-width: none;
+  transform: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: rgba(34, 34, 46, 0.9);
+  box-shadow: inset 0 0 0 1px var(--stroke-strong), var(--shadow-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  pointer-events: auto;
+  animation: toast-in var(--dur-slow) var(--ease-spring);
+}
+
+.toast > .icon { color: var(--success); }
+.toast.is-error > .icon { color: var(--danger); }
+.toast.is-error { box-shadow: inset 0 0 0 1px rgba(255, 90, 122, 0.4), var(--shadow-2); }
+.toast.is-leaving { animation: toast-out var(--dur) var(--ease-in) forwards; }
+.toast-text { flex: 1; min-width: 0; padding: var(--space-2) 0; overflow-wrap: anywhere; }
+
+.toast-action {
+  --focus-radius: var(--radius-sm);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  background: var(--accent-soft);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+/* The time left for Undo: a hairline that runs down, and stops while the toast is touched or focused. */
+.toast-life {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.6;
+  transform-origin: left;
+  animation: toast-life var(--life, 10000ms) linear forwards;
+}
+
+.toast.is-paused .toast-life { animation-play-state: paused; }
+
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px); } }
+@keyframes toast-life { to { transform: scaleX(0); } }
+
+/* Number pad */
+.pad { display: flex; flex-direction: column; gap: var(--space-4); }
+
+.pad-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 112px;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: radial-gradient(80% 120% at 50% 0%, color-mix(in oklab, var(--gem) 14%, transparent), transparent 70%), var(--glass);
+  box-shadow: inset 0 0 0 1px var(--stroke);
+}
+
+.pad-display .glyph { --glyph-size: 40px; }
+.pad-amount {
+  font-size: 56px;
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.pad-amount.is-placeholder { color: var(--text-3); }
+.pad-unit { align-self: flex-end; padding-bottom: 6px; font-size: var(--text-lg); color: var(--text-2); }
+.pad-display.is-shaking { animation: shake 0.36s var(--ease-out); box-shadow: inset 0 0 0 1px var(--danger); }
+.pad-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); }
+.pad-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
+
+.pad-key {
+  --focus-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  min-height: 60px;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  background: var(--glass);
+  box-shadow: inset 0 1px 0 var(--highlight);
+  font-size: 26px;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+.pad-key:hover { background: var(--glass-hover); }
+.pad-key:active { transform: scale(0.95); background: var(--glass-press); }
+.pad-key.is-back { color: var(--text-2); }
+
+@keyframes shake { 25%, 75% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
+
+/* The one celebration: a soft gem bloom from the middle of the screen, once. */
+.bloom {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+.bloom-ring {
+  position: absolute;
+  width: 40vmin;
+  height: 40vmin;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--gem) 80%, transparent), 0 0 48px 8px color-mix(in oklab, var(--gem) 45%, transparent);
+  opacity: 0;
+  animation: bloom 1.4s var(--ease-out) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+.bloom-text {
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-full);
+  background: rgba(28, 28, 38, 0.86);
+  box-shadow: inset 0 0 0 1px var(--stroke-strong), var(--shadow-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  font-weight: var(--weight-bold);
+  animation: pop-in var(--dur-slow) var(--ease-spring), fade-out var(--dur-slow) var(--ease-in) 1.8s forwards;
+}
+
+@keyframes bloom {
+  0% { opacity: 0; transform: scale(0.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bloom-ring { display: none; }
+}

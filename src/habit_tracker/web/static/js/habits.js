@@ -1,6 +1,6 @@
-// The Habits tab: every Habit from GET /api/habits as a colourful row, Archived ones apart,
-// and the add sheet (POST /api/habits). load(panel, {add: true}) opens the add sheet
-// straight away (Today's empty state asks for it).
+// The Habits screen (#/habits): every Habit from GET /api/habits as a glass row, Archived ones apart,
+// and the Add/Edit dialog (POST /api/habits). App.habits.add() opens Add; the floating + calls it.
+// Ticket 06 redesigns the list and the dialog.
 //
 // Tapping a row opens its edit sheet (habit-edit.js, App.habits.edit). The sheet is shared with editing:
 //
@@ -21,10 +21,11 @@
   "use strict";
 
   const {el} = App.ui;
+  const SCHEDULE_ICONS = ["repeat", "calendar-days", "target"];  // the Schedule segments, in the API's order
   const DAYS = [["M", "Mon"], ["T", "Tue"], ["W", "Wed"], ["T", "Thu"], ["F", "Fri"], ["S", "Sat"], ["S", "Sun"]];
   let pickerChoices = null;  // GET /api/looks, fetched once.
 
-  async function load(panel, options = {}) {
+  async function load(panel) {
     let habits;
     try {
       habits = await App.api.get("/api/habits");
@@ -33,46 +34,42 @@
       return;
     }
     panel.replaceChildren(...draw(habits));
-    if (options.add) openAddSheet();
   }
 
   function draw(habits) {
-    const header = el("div", {class: "habits-header"},
-      el("h1", {class: "page-title"}, "Habits"),
-      el("button", {type: "button", class: "button button-primary add-habit-button", onclick: openAddSheet},
-        el("span", {"aria-hidden": "true"}, "＋"), "Add habit"));
+    const header = el("div", {class: "screen-head"}, el("h1", {class: "title"}, "Habits"));
     if (!habits.active.length && !habits.archived.length) {
       return [header, App.ui.emptyState({
-        art: "🌈",
+        icon: "list-checks",
         title: "No Habits yet.",
-        text: "Pick a name, an emoji and a colour, and you're away.",
-        button: {label: "＋ Add your first habit", run: openAddSheet},
+        text: "Give it a name and a Schedule, and it shows up on Today.",
+        button: {label: "Add your first habit", icon: "plus", run: openAddSheet},
       })];
     }
     const parts = [header];
     if (habits.active.length) parts.push(list(habits.active));
-    else parts.push(el("p", {class: "habits-note"}, "Every Habit is Archived. Add a new one above."));
+    else parts.push(el("p", {class: "habits-note muted"}, "Every Habit is Archived. Add a new one with +."));
     if (habits.archived.length) {
       parts.push(el("h2", {class: "section-title"}, "Archived"));
-      parts.push(el("div", {class: "is-archived"}, list(habits.archived, true)));
+      parts.push(list(habits.archived, true));
     }
     return parts;
   }
 
   // Each row is a button that opens its edit sheet (habit-edit.js).
   function list(habits, archived = false) {
-    return el("ul", {class: "habit-rows"}, habits.map((habit) => el("li", {},
+    return el("ul", {class: `habit-rows glass-card${archived ? " is-archived" : ""}`}, habits.map((habit) => el("li", {},
       el("button", {type: "button", class: "habit-row-button", "aria-label": `Edit ${habit.name}`,
         onclick: () => App.habits.edit(habit, {archived})}, row(habit)))));
   }
 
   function row(habit) {
-    return el("article", {class: "habit-row", style: {"--c": habit.colour}, dataset: {habit: habit.name}},
-      el("div", {class: "habit-row-emoji", "aria-hidden": "true"}, habit.emoji),
+    return el("div", {class: "habit-row", style: App.ui.gemStyle(habit.colour), dataset: {habit: habit.name}},
+      App.ui.glyph(habit, {size: 40}),
       el("div", {class: "habit-row-body"},
         el("h3", {class: "habit-row-name"}, habit.name),
         el("p", {class: "habit-row-description"}, habit.description)),
-      el("span", {class: "habit-row-chevron", "aria-hidden": "true"}, "✏️"));
+      App.ui.icon("chevron-right", {className: "habit-row-chevron"}));
   }
 
   function openAddSheet() {
@@ -142,9 +139,9 @@
         }}, letter)));
     const stepperValue = el("output", {class: "stepper-value", "aria-live": "polite"});
     const minus = el("button", {type: "button", class: "stepper-button", "aria-label": "One day fewer",
-      onclick: () => { state.weekly_target = Math.max(1, state.weekly_target - 1); paint(); bump(); }}, "−");
+      onclick: () => { state.weekly_target = Math.max(1, state.weekly_target - 1); paint(); bump(); }}, App.ui.icon("minus"));
     const plus = el("button", {type: "button", class: "stepper-button", "aria-label": "One day more",
-      onclick: () => { state.weekly_target = Math.min(7, state.weekly_target + 1); paint(); bump(); }}, "＋");
+      onclick: () => { state.weekly_target = Math.min(7, state.weekly_target + 1); paint(); bump(); }}, App.ui.icon("plus"));
     const stepper = el("div", {class: "stepper"}, minus,
       el("div", {class: "stepper-middle"}, stepperValue, el("span", {class: "stepper-caption"}, "days a week")), plus);
     const stepperDots = el("div", {class: "stepper-dots", "aria-hidden": "true"},
@@ -166,10 +163,12 @@
     goalInput.addEventListener("input", () => { state.daily_goal = goalInput.value; paint(); });
     const goalUnit = el("span", {class: "goal-unit"});
 
-    const errorBox = el("p", {class: "sheet-error", role: "alert", hidden: true});
-    const submit = el("button", {type: "submit", class: "button button-primary sheet-submit"}, submitLabel);
+    const errorBox = el("p", {class: "sheet-error field-error", role: "alert", hidden: true});
+    const formId = `habit-form-${Date.now()}`;
+    const submit = el("button", {type: "submit", form: formId, class: "button button-primary sheet-submit"}, submitLabel);
+    const cancel = App.ui.button({label: "Cancel", variant: "secondary", onclick: () => sheet.close()});
 
-    const form = el("form", {class: "habit-form", novalidate: true},
+    const form = el("form", {class: "habit-form", id: formId, novalidate: true},
       preview,
       field("Name", nameInput, "habit-name"),
       el("fieldset", {class: "field"},
@@ -183,7 +182,6 @@
         field("Unit", unitInput, "habit-unit", "optional"),
         field("Daily goal", el("div", {class: "goal-box"}, goalInput, goalUnit), "habit-goal", "optional")),
       errorBox,
-      submit,
       extra);
 
     form.addEventListener("input", () => { errorBox.hidden = true; });
@@ -227,10 +225,10 @@
     function drawPickers() {
       if (!pickerChoices) return;
       if (!state.schedule) state.schedule = pickerChoices.schedules[0].value;
-      scheduleButtons.replaceChildren(...pickerChoices.schedules.map((choice) =>
+      scheduleButtons.replaceChildren(...pickerChoices.schedules.map((choice, index) =>
         el("button", {type: "button", class: "segment", role: "radio", dataset: {value: choice.value},
           onclick: () => { state.schedule = choice.value; paint(); }},
-        el("span", {class: "segment-icon", "aria-hidden": "true"}, choice.icon), el("span", {}, choice.label))));
+        App.ui.icon(SCHEDULE_ICONS[index] || "repeat"), el("span", {}, choice.label))));
       swatches.replaceChildren(
         swatch(null, "Auto"),
         ...pickerChoices.colours.map((choice) => swatch(choice.colour, choice.name)));
@@ -249,7 +247,7 @@
     function drawSuggested() {
       const auto = el("button", {type: "button", class: "emoji-option emoji-auto", dataset: {emoji: ""},
         "aria-label": "Auto emoji", onclick: () => pickEmoji(null)},
-      el("span", {"aria-hidden": "true"}, "✨"), el("span", {class: "emoji-auto-label"}, "Auto"));
+      App.ui.icon("sparkles"), el("span", {class: "emoji-auto-label"}, "Auto"));
       const ideas = state.suggested.length ? state.suggested.map((emoji) => emojiButton(emoji, true))
         : [el("span", {class: "emoji-hint"}, "Type a name for ideas, or pick one below")];
       suggestedRow.replaceChildren(auto, ...ideas);
@@ -269,7 +267,7 @@
     function swatch(colour, name) {
       return el("button", {type: "button", role: "radio", "aria-label": name, title: name,
         class: `swatch${colour ? "" : " swatch-auto"}`, dataset: {colour: colour || ""},
-        style: colour ? {"--c": colour} : null,
+        style: colour ? {"--gem": colour} : null,
         onclick: () => { state.colour = colour; paint(); }});
     }
 
@@ -290,12 +288,11 @@
 
     // Bring every control in line with the state.
     function paint() {
-      const autoEmoji = keptAuto("emoji") || state.suggested[0] || "✨";
-      const shownEmoji = state.emoji || autoEmoji;
-      previewEmoji.textContent = shownEmoji;
+      const shownEmoji = state.emoji || keptAuto("emoji") || state.suggested[0];
+      previewEmoji.replaceChildren(shownEmoji || App.ui.icon("sparkles"));
       previewName.textContent = state.name.trim() || "Your new habit";
       describeSoon();
-      preview.style.setProperty("--c", state.colour || keptAuto("colour") || "#7C4DFF");
+      preview.style.setProperty("--gem", state.colour || keptAuto("colour") || "#A78BFA");
       preview.classList.toggle("is-auto-colour", !state.colour && !keptAuto("colour"));
 
       form.querySelectorAll(".emoji-option").forEach((button) => {
@@ -336,7 +333,7 @@
       goalInput.disabled = !hasUnit;
       goalInput.placeholder = hasUnit ? "e.g. 20" : "Add a Unit first";
       goalUnit.textContent = hasUnit ? state.unit.trim() : "";
-      form.style.setProperty("--c", state.colour || keptAuto("colour") || "#7C4DFF");
+      form.style.setProperty("--gem", state.colour || keptAuto("colour") || "#A78BFA");
     }
 
     // The preview's line, worded by the API as the Habit list will word it; a refusal shows instead.
@@ -357,16 +354,15 @@
       }, 150);
     }
 
-    const sheet = App.ui.sheet({title, content: form});
-    sheet.panel.classList.add("habit-sheet");
+    // A new Habit starts at its name; editing doesn't pop the phone's keyboard over the dialog.
+    const sheet = App.ui.dialog({title, content: form, footer: [cancel, submit], variant: "full", className: "habit-sheet",
+      focus: habit ? null : nameInput});
     drawSuggested();
     paint();
     (pickerChoices ? Promise.resolve() : App.api.get("/api/looks").then((choices) => { pickerChoices = choices; }))
       .then(() => { drawPickers(); paint(); })
       .catch(App.ui.error);
     if (state.name) suggest();
-    // A new Habit starts at its name; editing doesn't pop the phone's keyboard over the sheet.
-    if (!habit) setTimeout(() => nameInput.focus({preventScroll: true}), 350);
     return sheet;
   }
 
@@ -376,6 +372,7 @@
       control);
   }
 
-  App.habits = {openSheet, row};
-  App.registerTab("habits", {load});
+  App.habits = {openSheet, row, add: openAddSheet};
+  App.onFab(openAddSheet);
+  App.registerScreen("habits", {tab: "habits", fab: true, skeleton: "list", title: "Habits", load});
 })();

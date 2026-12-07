@@ -1,5 +1,6 @@
-// The History tab: a week strip of Days with coloured dots, a date picker, and the picked Day's
-// Daily Report drawn with Today's cards, where Check-ins and Entries backfill that Day (ticket 06).
+// The Insights screen (#/insights, and #/day/<date> for a picked Day; ticket 07 redesigns it as a
+// month heatmap): a week strip of Days, a date picker, and the picked Day's Daily Report drawn with
+// Today's cards, where Check-ins and Entries backfill that Day.
 //
 // GET /api/week?day= gives the strip (Done out of due per Day); GET /api/report?day= gives the cards.
 // Each card row gets `day`, so today.js and entries.js act on the picked Day.
@@ -11,7 +12,8 @@
   const {el} = App.ui;
   const state = {picked: null};  // the picked Day, YYYY-MM-DD; today until one is tapped
 
-  async function load(panel) {
+  async function load(panel, {params = {}} = {}) {
+    state.picked = params.date || null;
     let week, report;
     try {
       [week, report] = await Promise.all([
@@ -20,28 +22,29 @@
       ]);
     } catch (err) {
       if (state.picked) {  // e.g. the picked Day was removed from under us; go back to today
-        state.picked = null;
-        return load(panel);
+        App.go("#/insights");
+        return;
       }
       App.ui.error(err);
       return;
     }
     state.picked = report.day;
-    panel.classList.remove("is-settled");
     panel.replaceChildren(
-      el("h1", {class: "page-title"}, "History"),
+      el("div", {class: "screen-head"}, el("h1", {class: "title"}, "Insights")),
       strip(week, report.day),
       day(report));
   }
 
   function pick(dayText) {
-    state.picked = dayText;
     App.ui.buzz();
-    return load(App.panel("history"));
+    App.go(dayText === todayText ? "#/insights" : `#/day/${dayText}`);
   }
+
+  let todayText = null;
 
   // Monday to Sunday, with arrows to move a week (never past this week) and a date picker.
   function strip(week, picked) {
+    todayText = week.today;
     const step = (days) => {
       const date = new Date(`${picked}T12:00:00`);
       date.setDate(date.getDate() + days);
@@ -51,14 +54,13 @@
     const picker = el("input", {type: "date", class: "history-picker-input", max: week.today, value: picked,
       "aria-label": "Pick a date",
       onchange: (event) => { if (event.target.value) pick(event.target.value > week.today ? week.today : event.target.value); }});
-    return el("section", {class: "week-card", "aria-label": "Week"},
+    return el("section", {class: "week-card glass-card", "aria-label": "Week"},
       el("div", {class: "week-head"},
-        el("button", {type: "button", class: "week-arrow", "aria-label": "Previous week", onclick: () => step(-7)}, "‹"),
+        App.ui.iconButton({icon: "chevron-left", label: "Previous week", onclick: () => step(-7)}),
         el("div", {class: "week-label"},
           el("span", {class: "week-label-text"}, week.label),
-          el("label", {class: "history-picker"}, el("span", {"aria-hidden": "true"}, "📆 Pick a date"), picker)),
-        el("button", {type: "button", class: "week-arrow", "aria-label": "Next week", disabled: !week.has_next,
-          onclick: () => step(7)}, "›")),
+          el("label", {class: "history-picker"}, App.ui.icon("calendar", {size: "sm"}), el("span", {"aria-hidden": "true"}, "Pick a date"), picker)),
+        App.ui.iconButton({icon: "chevron-right", label: "Next week", onclick: () => step(7), attrs: {disabled: !week.has_next}})),
       el("ol", {class: "week-days"}, week.days.map((counts) => el("li", {}, dayButton(counts, picked)))),
       el("div", {class: "week-legend", "aria-hidden": "true"},
         legend("all", "All done"), legend("some", "Some"), legend("none", "None"), legend("free", "Nothing due")));
@@ -93,17 +95,17 @@
     for (const row of [...report.due, ...report.not_due]) row.day = report.day;
     const parts = [dayHeader(report)];
     if (report.empty) {
-      parts.push(App.ui.emptyState({art: "🕰️", title: "No Habits on this Day",
+      parts.push(App.ui.emptyState({icon: "rotate-ccw-clock", title: "No Habits on this Day",
         text: "None of your Habits had been created yet. Try a later Day."}));
       return el("div", {class: "history-day"}, parts);
     }
     if (report.due.length) parts.push(App.today.cards(report.due));
-    else parts.push(el("p", {class: "all-not-due"}, "Nothing was due this Day. 🌴"));
+    else parts.push(el("p", {class: "all-not-due muted"}, "Nothing was due this Day."));
     if (report.not_due.length) {
       parts.push(el("h2", {class: "section-title"}, "Not due that Day"));
-      parts.push(el("div", {class: "not-due"}, App.today.cards(report.not_due)));
+      parts.push(App.today.cards(report.not_due, true));
     }
-    if (!report.is_today) parts.push(el("p", {class: "history-tip"}, "Missed one? Tap ✓ or ＋ to fill it in. ✨"));
+    if (!report.is_today) parts.push(el("p", {class: "history-tip muted"}, "Missed one? Tap its check or + to fill it in."));
     return el("div", {class: "history-day"}, parts);
   }
 
@@ -111,26 +113,23 @@
     const left = report.due_count - report.done_count;
     let cheer = "Nothing was due.";
     if (report.due_count) {
-      if (!left) cheer = report.is_today ? "All done today! 🎉" : "A perfect day! 🌟";
+      if (!left) cheer = report.is_today ? "Everything done today." : "Everything done that Day.";
       else if (report.is_today) cheer = `${left} still to go today.`;
       else cheer = `${left} not done. Missed one? Fill it in.`;
     }
     const fraction = report.due_count ? report.done_count / report.due_count : 0;
     return el("header", {class: `day-header${report.all_done ? " is-perfect" : ""}`},
       el("div", {class: "day-header-text"},
-        el("p", {class: "day-kicker"}, report.is_today ? "Today" : "Looking back"),
-        el("h2", {class: "day-date"}, report.heading),
-        el("p", {class: "day-cheer"}, cheer)),
-      report.due_count ? el("div", {class: "day-score", role: "img", "aria-label": report.counter,
-        style: {"--fill": `${fraction * 100}%`}},
-        el("span", {class: "day-score-count"}, `${report.done_count}/${report.due_count}`),
-        el("span", {class: "day-score-caption"}, "done")) : null);
+        el("p", {class: "eyebrow"}, report.is_today ? "Today" : "Looking back"),
+        el("h2", {class: "day-date heading"}, report.heading),
+        el("p", {class: "day-cheer muted"}, cheer)),
+      report.due_count ? App.ui.ring({fraction, size: 64, stroke: 5, label: report.counter,
+        centre: el("span", {class: "day-score-count num"}, `${report.done_count}/${report.due_count}`)}) : null);
   }
 
   async function settle(name) {
     await App.reload();
-    const panel = App.panel("history");
-    panel.classList.add("is-settled");
+    const panel = App.panel("insights");
     const card = [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habit === name);
     if (card) card.classList.add("just-changed");
   }
@@ -141,5 +140,5 @@
   }
 
   App.history = {settle};
-  App.registerTab("history", {load});
+  App.registerScreen("insights", {tab: "insights", fab: false, skeleton: "list", title: "Insights", load});
 })();
