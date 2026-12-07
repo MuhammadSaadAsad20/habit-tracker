@@ -9,7 +9,8 @@
 // App.show("habits", {add: true}) switches tab (options are passed to load).
 // App.reload() reloads the current tab; it happens when the page becomes visible again.
 // App.api.get/post/patch/delete(path, body) resolve to the JSON reply, or reject
-// with an Error whose message is the server's {"error": ...} text.
+// with an Error whose message is the server's {"error": ...} text; `archivedHabit` is set when
+// a record was refused because that Habit is Archived (App.ui.error then offers Restore).
 
 (function () {
   "use strict";
@@ -68,7 +69,11 @@
       throw new Error("Can't reach the habit server. Is it still running on your PC?");
     }
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || `Something went wrong (${response.status}).`);
+    if (!response.ok) {
+      const error = new Error(data.error || `Something went wrong (${response.status}).`);
+      error.archivedHabit = data.archived_habit || null;
+      throw error;
+    }
     return data;
   }
 

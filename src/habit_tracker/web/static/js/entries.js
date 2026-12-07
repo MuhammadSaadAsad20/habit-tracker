@@ -27,7 +27,7 @@
       chips: left > 0 ? [{label: `🎯 ${format(left)} to goal`, value: format(left)}] : [],
       submit: async (amount) => {
         const result = await App.api.post("/api/entries", {habit: row.name, amount, day: row.day});
-        await refresh(row);
+        await refresh(row, result.report);
         App.ui.toast(result.message, {action: {label: "Undo", run: () => undo(row, result.entry_id)}});
       },
     });
@@ -104,8 +104,9 @@
   }
 
   // Reload the tab without replaying the cards' entrance (as a check-in does), slide the changed card's
-  // bar and the done ring from where they were, pop the card, and celebrate when this made everything Done.
-  async function refresh(row) {
+  // bar and the done ring from where they were, pop the card, and celebrate when this made it Done;
+  // `report` (POST /api/entries's) says whether that made everything Done.
+  async function refresh(row, report = null) {
     const before = barWidth(row.name);
     const wasDone = findCard(row.name)?.classList.contains("is-done");
     const ring = App.panel(App.current)?.querySelector(".ring-fill");
@@ -117,22 +118,11 @@
     if (!card) return;
     card.classList.add("just-changed");
     slide(card.querySelector(".progress-bar > span"), "width", before);
-    const fill = panel.querySelector(".ring-fill");
-    if (fill && ringBefore !== null) {
-      const target = fill.getAttribute("stroke-dashoffset");
-      fill.setAttribute("stroke-dashoffset", ringBefore);
-      fill.getBoundingClientRect();
-      requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", target));
-    }
+    App.ui.sweepRing(panel, ringBefore);
     if (!wasDone && card.classList.contains("is-done")) {
       const box = card.querySelector(".entry-plus").getBoundingClientRect();
       App.ui.confetti({x: box.left + box.width / 2, y: box.top + box.height / 2, count: 18, power: 0.9});
-      const count = panel.querySelector(".ring-count");
-      const [done, due] = count ? count.textContent.split("/") : [];
-      if (done && done === due) {
-        App.ui.confetti();
-        App.ui.cheer(App.current === "today" ? "All done today!" : "All done that day!");
-      }
+      App.ui.allDone(report);
     }
   }
 

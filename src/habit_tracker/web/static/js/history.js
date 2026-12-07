@@ -59,29 +59,29 @@
           el("label", {class: "history-picker"}, el("span", {"aria-hidden": "true"}, "📆 Pick a date"), picker)),
         el("button", {type: "button", class: "week-arrow", "aria-label": "Next week", disabled: !week.has_next,
           onclick: () => step(7)}, "›")),
-      el("ol", {class: "week-days"}, week.days.map((summary) => el("li", {}, dayButton(summary, picked)))),
+      el("ol", {class: "week-days"}, week.days.map((counts) => el("li", {}, dayButton(counts, picked)))),
       el("div", {class: "week-legend", "aria-hidden": "true"},
         legend("all", "All done"), legend("some", "Some"), legend("none", "None"), legend("free", "Nothing due")));
   }
 
-  function dayButton(summary, picked) {
-    const mood = dotMood(summary);
-    const classes = ["week-day", `is-${mood}`, summary.day === picked && "is-picked", summary.is_today && "is-today"]
+  function dayButton(counts, picked) {
+    const mood = dotMood(counts);
+    const classes = ["week-day", `is-${mood}`, counts.day === picked && "is-picked", counts.is_today && "is-today"]
       .filter(Boolean).join(" ");
-    const label = summary.future ? `${summary.day}, not yet`
-      : summary.due ? `${summary.day}: ${summary.done} of ${summary.due} done` : `${summary.day}: nothing due`;
-    return el("button", {type: "button", class: classes, disabled: summary.future, "aria-label": label,
-      "aria-pressed": summary.day === picked ? "true" : "false", onclick: () => pick(summary.day)},
-      el("span", {class: "week-day-letter"}, summary.is_today ? "Today" : summary.letter),
-      el("span", {class: "week-day-number"}, summary.number),
-      el("span", {class: "week-dot", style: {"--fill": summary.due ? `${(summary.done / summary.due) * 100}%` : "0%"}}));
+    const label = counts.future ? `${counts.day}, not yet`
+      : counts.due ? `${counts.day}: ${counts.done} of ${counts.due} done` : `${counts.day}: nothing due`;
+    return el("button", {type: "button", class: classes, disabled: counts.future, "aria-label": label,
+      "aria-pressed": counts.day === picked ? "true" : "false", onclick: () => pick(counts.day)},
+      el("span", {class: "week-day-letter"}, counts.is_today ? "Today" : counts.letter),
+      el("span", {class: "week-day-number"}, counts.number),
+      el("span", {class: "week-dot", style: {"--fill": counts.due ? `${(counts.done / counts.due) * 100}%` : "0%"}}));
   }
 
-  function dotMood(summary) {
-    if (summary.future) return "future";
-    if (!summary.due) return "free";
-    if (summary.done === summary.due) return "all";
-    return summary.done ? "some" : "none";
+  function dotMood(counts) {
+    if (counts.future) return "future";
+    if (!counts.due) return "free";
+    if (counts.done === counts.due) return "all";
+    return counts.done ? "some" : "none";
   }
 
   function legend(mood, text) {
@@ -123,8 +123,7 @@
         el("p", {class: "day-cheer"}, cheer)),
       report.due_count ? el("div", {class: "day-score", role: "img", "aria-label": report.counter,
         style: {"--fill": `${fraction * 100}%`}},
-        // .ring-count lets entries.js spot when an Entry made the whole Day Done.
-        el("span", {class: "ring-count day-score-count"}, `${report.done_count}/${report.due_count}`),
+        el("span", {class: "day-score-count"}, `${report.done_count}/${report.due_count}`),
         el("span", {class: "day-score-caption"}, "done")) : null);
   }
 

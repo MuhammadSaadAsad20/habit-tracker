@@ -7,14 +7,17 @@ POST /api/habits takes the add sheet as entered:
      "colour": "#3B6CF6", "emoji": "📚"}
 
 Only the chosen Schedule's setting is used; the Daily goal only with a Unit; colour
-and emoji may be left out (see looks.chosen_look).
+and emoji may be left out (see looks.picked_look). POST /api/habits/describe takes
+the same form and answers the line the Habit list would describe it with, so the
+sheet's preview words it as the list will.
 """
 
-from habit_tracker.domain import KEEP, HabitError
-from habit_tracker.schedule import ScheduleChoice, chosen_schedule, describe
-from habit_tracker.storage import Settings
+from habit_tracker import form_values
+from habit_tracker.domain import KEEP, PICK_A_WEEKDAY, HabitError
+from habit_tracker.schedule import ScheduleChoice, chosen_schedule, describe, edited_schedule
+from habit_tracker.storage import ALL_WEEKDAYS, Settings
 from habit_tracker.web.http import Context, Reply, Request, Routes, Session
-from habit_tracker.web.looks import chosen_look, look_of, picker_choices
+from habit_tracker.web.looks import edited_look, look_of, picked_look, picker_choices, restyle
 
 routes = Routes()
 
@@ -23,7 +26,7 @@ routes = Routes()
 def list_habits(request: Request, context: Context):
     """Every Habit, described as `habit list` describes it: active ones, then Archived ones apart."""
     with context.open() as session:
-        rows = [(row(session, name, settings), archived)
+        rows = [(habit_row(session, name, settings), archived)
                 for name, settings, archived in session.tracker.habit_settings(context.today())]
     return {
         "active": [habit for habit, archived in rows if not archived],
@@ -39,53 +42,51 @@ def looks(request: Request, context: Context):
 
 @routes.post("/api/habits")
 def add_habit(request: Request, context: Context):
-    body = request.body if isinstance(request.body, dict) else {}
+    body = _body(request)
     name = _text(body.get("name"))
-    colour, emoji = chosen_look(name, body.get("colour"), body.get("emoji"))
-    choice = _schedule_choice(body.get("schedule"))
-    target = _weekly_target(body.get("weekly_target")) if choice is ScheduleChoice.WEEKLY_TARGET else None
-    weekdays, target = chosen_schedule(choice, _weekdays(body.get("weekdays")), target)
-    unit = _text(body.get("unit")) or None
-    goal = _daily_goal(body.get("daily_goal")) if unit else None  # The sheet enables the goal only with a Unit.
+    look = picked_look(name, body.get("colour"), body.get("emoji"))
+    weekdays, target = chosen_schedule(*_schedule_sent(body))
+    unit, goal = _unit_and_goal(body)
     with context.open() as session:
         message = session.tracker.add_habit(name, context.today(), weekdays, unit, goal, target)
-        if colour or emoji:
-            session.storage.set_look(session.storage.find_habit(name).id, colour, emoji)
+        restyle(session.storage, session.habit_id(name), look)
     return Reply(201, {"message": message})
+
+
+@routes.post("/api/habits/describe")
+def describe_form(request: Request, context: Context):
+    """The add or edit sheet's settings described as the Habit list will describe them."""
+    body = _body(request)
+    weekdays, target = chosen_schedule(*_schedule_sent(body))
+    if weekdays is not None and not weekdays:
+        raise HabitError(PICK_A_WEEKDAY)  # The domain's rule; nothing is added here to check it.
+    unit, goal = _unit_and_goal(body)
+    days = ALL_WEEKDAYS if weekdays is None else "".join(str(day) for day in sorted(weekdays))
+    return {"description": describe(Settings(days, unit, goal, target))}
 
 
 @routes.patch("/api/habits/<name>")
 def edit_habit(request: Request, context: Context):
-    """Change what the edit sheet sent; a field left out stays as it is."""
-    body = request.body if isinstance(request.body, dict) else {}
+    """Change what the edit sheet sent; a field left out stays as it is, and a colour or emoji
+    sent as null goes back to automatic."""
+    body = _body(request)
     today = context.today()
     rename = _text(body["name"]) if "name" in body else None
-    weekdays, target = _edited_schedule(body)
+    weekdays, target = edited_schedule(*_schedule_sent(body)) if "schedule" in body else (None, None)
     unit = (_text(body["unit"]) or None) if "unit" in body else KEEP
     # As on the add sheet, the Daily goal goes with a Unit: removing the Unit drops it.
-    goal = _daily_goal(body["daily_goal"]) if "daily_goal" in body and unit is not None else KEEP
-    colour, emoji = chosen_look("", body.get("colour"), body.get("emoji"))  # None: keep it.
+    goal = form_values.daily_goal(body["daily_goal"]) if "daily_goal" in body and unit is not None else KEEP
     with context.open() as session:
-        habit_id = session.storage.find_habit(session.tracker.habit_name(request.params["name"])).id
+        habit_id = session.habit_id(request.params["name"])
+        look = edited_look(session.storage.chosen_look(habit_id), rename or request.params["name"], body)
         message = session.tracker.edit(
             request.params["name"], today, weekdays=weekdays, weekly_target=target,
             unit=unit, daily_goal=goal, rename=rename,
         )
         name = session.tracker.habit_name(rename or request.params["name"])
-        if _restyle(session, habit_id, colour, emoji) and message.startswith("Nothing to change"):
+        if restyle(session.storage, habit_id, look) and message.startswith("Nothing to change"):
             message = f"Updated {name}."
         return {"message": message, "habit": _row_named(session, name, today)}
-
-
-def _restyle(session: Session, habit_id: int, colour: str | None, emoji: str | None) -> bool:
-    """Keep a newly picked colour or emoji; True if the card looks different now."""
-    before = look_of(session.storage, habit_id)
-    after = (colour or before.colour, emoji or before.emoji)
-    if after == tuple(before):
-        return False
-    chosen_colour, chosen_emoji = session.storage.chosen_look(habit_id)
-    session.storage.set_look(habit_id, colour or chosen_colour, emoji or chosen_emoji)
-    return True
 
 
 @routes.post("/api/habits/<name>/archive")
@@ -103,8 +104,7 @@ def restore_habit(request: Request, context: Context):
 @routes.delete("/api/habits/<name>")
 def delete_habit(request: Request, context: Context):
     """Delete a Habit, its history and its looks, if `confirmation` is its name typed out."""
-    body = request.body if isinstance(request.body, dict) else {}
-    confirmation = body.get("confirmation")
+    confirmation = _body(request).get("confirmation")
     with context.open() as session:
         message = session.tracker.delete(
             request.params["name"], confirmation if isinstance(confirmation, str) else ""
@@ -112,38 +112,27 @@ def delete_habit(request: Request, context: Context):
     return {"message": message}
 
 
-def _edited_schedule(body: dict) -> tuple[set[int] | None, int | None]:
-    """The Weekdays or Weekly target to give Tracker.edit; (None, None) keeps the Schedule."""
-    if "schedule" not in body:
-        return None, None
-    choice = _schedule_choice(body["schedule"])
-    if choice is ScheduleChoice.WEEKLY_TARGET:
-        return None, _weekly_target(body.get("weekly_target"))
-    if choice is ScheduleChoice.EVERY_DAY:
-        return set(range(7)), None
-    weekdays = _weekdays(body.get("weekdays"))
-    if not weekdays:
-        raise HabitError("Pick at least one day of the week.")
-    return weekdays, None
-
-
 def _row_named(session: Session, name: str, today) -> dict:
     """The Habit's row as GET /api/habits lists it, settings as of today."""
     stored = session.tracker.habit_name(name)
     settings = next(s for n, s, _ in session.tracker.habit_settings(today) if n == stored)
-    return row(session, stored, settings)
+    return habit_row(session, stored, settings)
 
 
-def row(session: Session, name: str, settings: Settings) -> dict:
-    """One Habit as the Habits tab lists it, with what an edit sheet needs to start from."""
-    habit = session.storage.find_habit(name)
-    look = look_of(session.storage, habit.id)
+def habit_row(session: Session, name: str, settings: Settings) -> dict:
+    """One Habit as the Habits tab lists it, with what an edit sheet needs to start from:
+    its settings, and which looks were chosen (null for each left automatic)."""
+    habit_id = session.habit_id(name)
+    look = look_of(session.storage, habit_id)
+    chosen = session.storage.chosen_look(habit_id)
     return {
         "name": name,
         "description": describe(settings),
         "colour": look.colour,
         "emoji": look.emoji,
-        "schedule": _schedule_of(settings).name,
+        "chosen_colour": chosen.colour,
+        "chosen_emoji": chosen.emoji,
+        "schedule": ScheduleChoice.of(settings).name,
         "weekdays": [int(day) for day in settings.weekdays],
         "weekly_target": settings.weekly_target,
         "unit": settings.unit,
@@ -151,14 +140,25 @@ def row(session: Session, name: str, settings: Settings) -> dict:
     }
 
 
-def _schedule_of(settings: Settings) -> ScheduleChoice:
-    if settings.is_weekly:
-        return ScheduleChoice.WEEKLY_TARGET
-    return ScheduleChoice.EVERY_DAY if settings.is_daily else ScheduleChoice.ON_THESE_WEEKDAYS
+def _body(request: Request) -> dict:
+    return request.body if isinstance(request.body, dict) else {}
 
 
 def _text(value) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def _schedule_sent(body: dict) -> tuple[ScheduleChoice, set[int], int | None]:
+    """The sheet's Schedule choice, ticked day chips and (for N days a week only) Weekly target."""
+    choice = _schedule_choice(body.get("schedule"))
+    target = form_values.weekly_target(body.get("weekly_target")) if choice is ScheduleChoice.WEEKLY_TARGET else None
+    return choice, _weekdays(body.get("weekdays")), target
+
+
+def _unit_and_goal(body: dict) -> tuple[str | None, float | None]:
+    """The Unit, and the Daily goal only with one (the sheet enables the goal only with a Unit)."""
+    unit = _text(body.get("unit")) or None
+    return unit, form_values.daily_goal(body.get("daily_goal")) if unit else None
 
 
 def _schedule_choice(value) -> ScheduleChoice:
@@ -173,23 +173,3 @@ def _weekdays(value) -> set[int]:
     if not isinstance(value, list):
         return set()
     return {day for day in value if isinstance(day, int) and not isinstance(day, bool) and 0 <= day <= 6}
-
-
-def _weekly_target(value) -> int:
-    """The stepper's number; anything that isn't a whole number gets the domain's range message."""
-    if isinstance(value, bool):
-        value = None
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        raise HabitError("A Weekly target must be between 1 and 7.") from None
-
-
-def _daily_goal(value) -> float | None:
-    """The Daily goal as a number, or None when left blank; text that isn't one gets the goal message."""
-    if value is None or (isinstance(value, str) and not value.strip()):
-        return None
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        raise HabitError("A Daily goal must be a number greater than zero.") from None

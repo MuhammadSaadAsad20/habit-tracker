@@ -143,6 +143,29 @@ def test_an_unpicked_emoji_suits_the_name_when_one_does(web):
     }
 
 
+def test_the_add_sheet_previews_its_description_as_the_list_will_word_it(web):
+    def preview(body):
+        return web.post("/api/habits/describe", json=body).json
+
+    assert preview({"schedule": "EVERY_DAY"}) == {"description": "daily"}
+    assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": [4, 0], "unit": "pages", "daily_goal": "20"}) == {
+        "description": "Mon, Fri  in pages, Daily goal 20"}
+    assert preview({"schedule": "WEEKLY_TARGET", "weekly_target": 3, "daily_goal": "5"}) == {
+        "description": "Weekly target 3"}
+    assert preview({"schedule": "ON_THESE_WEEKDAYS", "weekdays": []}) == {"error": "Pick at least one day of the week."}
+    assert web.get("/api/habits").json == {"active": [], "archived": []}
+
+
+def test_the_pickers_offer_the_three_schedules(web):
+    schedules = web.get("/api/looks").json["schedules"]
+
+    assert [(s["value"], s["label"], s["shows_weekdays"], s["shows_weekly_target"]) for s in schedules] == [
+        ("EVERY_DAY", "Every day", False, False),
+        ("ON_THESE_WEEKDAYS", "On these weekdays", True, False),
+        ("WEEKLY_TARGET", "N days a week", False, True),
+    ]
+
+
 def test_the_pickers_offer_the_palette_and_lead_with_emojis_that_suit_the_name(web):
     looks = web.get("/api/looks?name=Drink%20water").json
 

@@ -3,6 +3,7 @@
 // (or Restore for an Archived Habit) and Delete, which asks you to type the name first.
 //
 //   App.habits.edit(row, {archived})   open the edit sheet for a GET /api/habits row
+//   App.habits.restore(name)           restore an Archived Habit, toast it and reload the tab
 
 (function () {
   "use strict";
@@ -137,4 +138,5 @@
   }
 
   App.habits.edit = edit;
+  App.habits.restore = restore;
 })();

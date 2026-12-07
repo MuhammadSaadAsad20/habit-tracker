@@ -95,6 +95,38 @@ def test_changing_only_the_emoji_and_colour_restyles_its_card(web):
     assert (card["colour"], card["emoji"]) == ("#DB2777", "🎨")
 
 
+def test_the_colour_and_emoji_can_go_back_to_automatic(web):
+    web.post("/api/habits", json={"name": "Origami", "colour": "#7C4DFF", "emoji": "🦄"})
+    assert (_habit(web, "Origami")["chosen_colour"], _habit(web, "Origami")["chosen_emoji"]) == ("#7C4DFF", "🦄")
+
+    response = web.patch("/api/habits/Origami", json={"colour": None, "emoji": None})
+
+    assert response.json["message"] == "Updated Origami."
+    habit = _habit(web, "Origami")
+    # Habit id 1's default colour and emoji: nothing in "Origami" suggests one.
+    assert (habit["colour"], habit["emoji"]) == ("#E0435A", "🌱")
+    assert (habit["chosen_colour"], habit["chosen_emoji"]) == (None, None)
+
+
+def test_an_automatic_emoji_suits_the_name_as_on_the_add_sheet(web):
+    web.post("/api/habits", json={"name": "Read", "emoji": "🦄"})
+
+    web.patch("/api/habits/Read", json={"emoji": None})
+
+    assert _habit(web, "Read")["emoji"] == "📚"
+
+
+def test_looks_left_out_of_an_edit_stay_as_they_are(web):
+    web.post("/api/habits", json={"name": "Origami", "colour": "#7C4DFF", "emoji": "🦄"})
+
+    web.patch("/api/habits/Origami", json={"unit": "folds"})
+    nothing = web.patch("/api/habits/Origami", json={"colour": "#7c4dff"})
+
+    assert nothing.json["message"] == "Nothing to change for Origami."
+    habit = _habit(web, "Origami")
+    assert (habit["colour"], habit["emoji"], habit["unit"]) == ("#7C4DFF", "🦄", "folds")
+
+
 def test_edit_errors_are_refused_with_the_domains_message(web):
     web.post("/api/habits", json={"name": "Read"})
     web.post("/api/habits", json={"name": "Swim"})
@@ -149,6 +181,16 @@ def test_records_for_an_archived_habit_are_refused_without_naming_a_command(web)
     for response in (checkin, entry):
         assert response.status == 400
         assert response.json["error"] == "Read is Archived, so it takes no records. Restore it first in the Habits tab."
+
+
+def test_a_refused_record_for_an_archived_habit_names_it_so_the_app_can_offer_restore(web):
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+    web.post("/api/habits/Read/archive")
+
+    for response in (web.post("/api/checkin", json={"habit": "read"}),
+                     web.post("/api/entries", json={"habit": "read", "amount": 5})):
+        assert response.json["archived_habit"] == "Read"
+    assert "archived_habit" not in web.post("/api/checkin", json={"habit": "Nope"}).json
 
 
 def test_no_message_the_app_shows_names_a_habit_command(web):

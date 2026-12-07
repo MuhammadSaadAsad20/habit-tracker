@@ -3,9 +3,12 @@
 //   App.ui.el("p", {class: "x", onclick: fn}, "text", childNode, ...)  build DOM safely (no innerHTML)
 //   App.ui.toast("Checked in Read.")                                  short message at the bottom
 //   App.ui.toast("Archived Read.", {action: {label: "Restore", run: fn}})
-//   App.ui.error(err)                                                 a red toast with err.message
+//   App.ui.error(err)                                                 a red toast with err.message, and a
+//                                                                     Restore button when err.archivedHabit is set
 //   const sheet = App.ui.sheet({title: "Add habit", content: node, onClose})  ...  sheet.close()
 //   App.ui.emptyState({art: "🌱", title, text, button: {label, run}})
+//   App.ui.sweepRing(panel, fromOffset)  slide the done ring's fill from where it was to where it is now
+//   App.ui.allDone(report)               confetti and the "All done" cheer for a report whose all_done is true
 //   App.ui.numberPad({title, unit, colour, emoji, chips: [{label, value}], submit: async (text) => {...}})
 //     a sheet with a big keypad; submit gets the typed text, and a rejection keeps the sheet open
 
@@ -58,7 +61,10 @@
   }
 
   function error(err) {
-    return toast(err && err.message ? err.message : String(err), {error: true, duration: 5000});
+    const message = err && err.message ? err.message : String(err);
+    const name = err && err.archivedHabit;
+    const action = name ? {label: "Restore", run: () => App.habits.restore(name)} : null;
+    return toast(message, {error: true, duration: 5000, action});
   }
 
   function sheet({title, content, onClose} = {}) {
@@ -160,7 +166,24 @@
     return sheetHandle;
   }
 
-  App.ui = {el, toast, error, sheet, emptyState, numberPad};
+  // The done ring (Today's hero) animates from its old offset; call after redrawing the panel.
+  function sweepRing(panel, fromOffset) {
+    const fill = panel && panel.querySelector(".ring-fill");
+    if (!fill || fromOffset === null || fromOffset === undefined) return;
+    const target = fill.getAttribute("stroke-dashoffset");
+    fill.setAttribute("stroke-dashoffset", fromOffset);
+    fill.getBoundingClientRect();  // apply the old offset first so the change animates
+    requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", target));
+  }
+
+  // The big celebration once a change makes every due Habit Done (the API's all_done).
+  function allDone(report) {
+    if (!report || !report.all_done) return;
+    App.ui.confetti();
+    App.ui.cheer(report.is_today ? "All done today!" : "All done that day!");
+  }
+
+  App.ui = {el, toast, error, sheet, emptyState, numberPad, sweepRing, allDone};
 
   // Confetti, cheer and a tap buzz (ticket 02). All of them skip the motion when the user asks for less.
   //   App.ui.confetti()                         a big burst from the top of the screen

@@ -1,9 +1,13 @@
-"""Entries: POST /api/entries, GET /api/entries?habit=&day=, DELETE /api/entries/<id> (ticket 03)."""
+"""Entries: POST /api/entries, GET /api/entries?habit=&day=, DELETE /api/entries/<id> (ticket 03).
 
-import math
+POST answers `{"entry_id", "message", "report"}`: the Day's refreshed report rides along,
+as with check-ins, so the page knows from `all_done` whether to celebrate.
+"""
 
+from habit_tracker import form_values
 from habit_tracker.domain import HabitError
 from habit_tracker.web.http import Context, Request, Routes
+from habit_tracker.web.routes.report import report_for
 
 routes = Routes()
 
@@ -18,9 +22,9 @@ def record_entry(request: Request, context: Context):
     at = now.time() if day == now.date() else None
     with context.open() as session:
         entry = session.tracker.record_entry(
-            str(body.get("habit", "")), _amount(body.get("amount")), day, at, now.date()
+            str(body.get("habit", "")), form_values.amount(body.get("amount")), day, at, now.date()
         )
-    return {"entry_id": entry.entry_id, "message": entry.message}
+    return {"entry_id": entry.entry_id, "message": entry.message, "report": report_for(day, context)}
 
 
 @routes.get("/api/entries")
@@ -35,8 +39,8 @@ def list_entries(request: Request, context: Context):
         "day": day.isoformat(),
         "unit": found.unit,
         "entries": [
-            {"id": entry_id, "time": at, "amount": quantity, "text": f"{quantity:g}{unit}"}
-            for entry_id, at, quantity in found.rows
+            {"id": row.entry_id, "time": row.time, "amount": row.quantity, "text": f"{row.quantity:g}{unit}"}
+            for row in found.rows
         ],
     }
 
@@ -49,13 +53,3 @@ def remove_entry(request: Request, context: Context):
         raise HabitError(f"No Entry #{text}.")
     with context.open() as session:
         return {"message": session.tracker.remove_entry(int(text))}
-
-
-def _amount(value) -> float:
-    """The amount as a number; anything that isn't one becomes NaN, which the Tracker refuses."""
-    if isinstance(value, bool):
-        return math.nan
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return math.nan

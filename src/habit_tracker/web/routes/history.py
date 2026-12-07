@@ -1,4 +1,4 @@
-"""History: GET /api/week?day= (ticket 06), the week strip's summary.
+"""History: GET /api/week?day= (ticket 06), the week strip: each Day's Done and due counts.
 
 The History tab's past-Day report and backfilling reuse /api/report, /api/checkin,
 /api/uncheck and /api/entries with a `day`.
@@ -21,18 +21,19 @@ def get_week(request: Request, context: Context):
     days = [monday + timedelta(days=offset) for offset in range(7)]
     with context.open() as session:
         session.tracker.daily_report(day, today)  # Refuses a future Day with the domain's message.
-        summary = [_summary(session, each, today) for each in days]
+        day_counts = [_day_counts(session, each, today) for each in days]
     return {
         "start": monday.isoformat(),
         "end": days[-1].isoformat(),
         "today": today.isoformat(),
         "label": _label(monday, days[-1]),
         "has_next": days[-1] < today,
-        "days": summary,
+        "days": day_counts,
     }
 
 
-def _summary(session: Session, day: date, today: date) -> dict:
+def _day_counts(session: Session, day: date, today: date) -> dict:
+    """One Day in the week strip: how many due Habits were Done out of how many were due."""
     future = day > today
     done = due = None
     if not future:

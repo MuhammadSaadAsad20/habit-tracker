@@ -1,12 +1,12 @@
 """What the window shows and what its controls do, as plain Python with no Tkinter."""
 
-import math
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from habit_tracker import form_values
 from habit_tracker.domain import HabitError, ReportLine, Tracker
 from habit_tracker.report_text import progress_text, streak_text
 from habit_tracker.schedule import ScheduleChoice, chosen_schedule
@@ -110,10 +110,10 @@ class TodayView:
         """Add a Habit from the add form; return whether it was added (which closes the form)."""
 
         def add(tracker: Tracker, now: datetime) -> str:
-            target = _weekly_target(form.weekly_target) if form.shows_weekly_target else None
+            target = form_values.weekly_target(form.weekly_target) if form.shows_weekly_target else None
             weekdays, target = chosen_schedule(form.schedule, set(form.weekdays), target)
             unit = form.unit.strip() or None
-            goal = _daily_goal(form.daily_goal) if unit else None
+            goal = form_values.daily_goal(form.daily_goal) if unit else None
             return tracker.add_habit(form.name, now.date(), weekdays, unit, goal, target)
 
         self._act(add)
@@ -134,7 +134,7 @@ class TodayView:
         """Record an Entry of the typed amount for today; a refused amount stays in its row."""
 
         def record(tracker: Tracker, now: datetime) -> str:
-            amount = _amount(amount_text)
+            amount = form_values.amount(amount_text)
             entry = tracker.record_entry(name, amount, now.date(), now.time(), now.date())
             return f"{entry.message} Undo in the terminal: habit unlog {entry.entry_id}"
 
@@ -177,28 +177,3 @@ class TodayView:
             typed_amount=typed if line.name == refused_name else "",
         )
 
-
-def _weekly_target(text: str) -> int:
-    """The Weekly target box as a number; text that isn't one gets the domain's range message."""
-    try:
-        return int(text)
-    except ValueError:
-        raise HabitError("A Weekly target must be between 1 and 7.") from None
-
-
-def _daily_goal(text: str) -> float | None:
-    """The Daily goal box as a number, or None when blank; text that isn't one gets the goal message."""
-    if not text.strip():
-        return None
-    try:
-        return float(text)
-    except ValueError:
-        raise HabitError("A Daily goal must be a number greater than zero.") from None
-
-
-def _amount(text: str) -> float:
-    """The typed amount as a number; text that isn't one becomes NaN, which the Tracker refuses."""
-    try:
-        return float(text)
-    except ValueError:
-        return math.nan

@@ -20,6 +20,21 @@ def test_recording_entries_adds_up_towards_the_daily_goal(web, cli):
     assert (card["progress"], card["done"]) == ("22/20 pages", True)
 
 
+def test_recording_answers_with_that_days_report_saying_whether_everything_is_done(web, cli, clock):
+    cli("add Read --unit pages --goal 20")
+    cli("add Run --unit km")
+    web.post("/api/entries", json={"habit": "Run", "amount": 3})
+
+    short = web.post("/api/entries", json={"habit": "Read", "amount": 5}).json["report"]
+    enough = web.post("/api/entries", json={"habit": "Read", "amount": 15}).json["report"]
+
+    assert (short["day"], short["counter"], short["all_done"]) == ("2027-01-04", "1/2 done", False)
+    assert (enough["counter"], enough["all_done"]) == ("2/2 done", True)
+    clock.now = clock.now.replace(day=5)
+    past = web.post("/api/entries", json={"habit": "Run", "amount": 1, "day": "2027-01-04"}).json["report"]
+    assert (past["day"], past["is_today"], past["all_done"]) == ("2027-01-04", False, True)
+
+
 def test_a_measured_habit_with_no_goal_is_done_after_one_entry(web, cli):
     cli("add Run --unit km")
     assert _card(web, "Run")["done"] is False

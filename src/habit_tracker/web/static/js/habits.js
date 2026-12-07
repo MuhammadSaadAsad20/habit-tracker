@@ -12,18 +12,16 @@
 //   })
 //
 // The form it sends: {name, emoji, colour, schedule, weekdays, weekly_target, unit, daily_goal},
-// with emoji and colour null when left on "Auto". App.habits.row(habit) draws one list row.
+// with emoji and colour null when left on "Auto". Editing sends them only when changed, so
+// a null there means "back to automatic" and an untouched look stays as it is. The Schedule
+// segments and which details each shows come from GET /api/looks, and the preview's line from
+// POST /api/habits/describe, so this file knows no Schedule itself. App.habits.row(habit) draws one list row.
 
 (function () {
   "use strict";
 
   const {el} = App.ui;
   const DAYS = [["M", "Mon"], ["T", "Tue"], ["W", "Wed"], ["T", "Thu"], ["F", "Fri"], ["S", "Sat"], ["S", "Sun"]];
-  const SCHEDULES = [
-    ["EVERY_DAY", "Every day", "🌞"],
-    ["ON_THESE_WEEKDAYS", "On these weekdays", "📅"],
-    ["WEEKLY_TARGET", "N days a week", "🎯"],
-  ];
   let pickerChoices = null;  // GET /api/looks, fetched once.
 
   async function load(panel, options = {}) {
@@ -89,16 +87,20 @@
   function openSheet({title, submitLabel, habit = null, save, extra = null}) {
     const state = {
       name: habit ? habit.name : "",
-      emoji: habit ? habit.emoji : null,
-      colour: habit ? habit.colour : null,
-      schedule: habit ? habit.schedule : "EVERY_DAY",
-      weekdays: new Set(habit && habit.schedule === "ON_THESE_WEEKDAYS" ? habit.weekdays : []),
+      emoji: habit ? habit.chosen_emoji : null,  // null: "Auto"
+      colour: habit ? habit.chosen_colour : null,
+      schedule: habit ? habit.schedule : null,  // null: the first the pickers offer
+      // Every day and Weekly targets list all seven days; only picked Weekdays start ticked.
+      weekdays: new Set(habit && habit.weekdays.length < 7 ? habit.weekdays : []),
       weekly_target: habit && habit.weekly_target ? habit.weekly_target : 3,
       unit: habit && habit.unit ? habit.unit : "",
       daily_goal: habit && habit.daily_goal !== null && habit.daily_goal !== undefined ? String(habit.daily_goal) : "",
       suggested: [],
       group: 0,
     };
+    const startLook = {emoji: state.emoji, colour: state.colour};
+    // While an edited Habit stays on Auto, the preview shows the automatic look it has now.
+    const keptAuto = (key) => habit && state[key] === null && startLook[key] === null ? habit[key] : null;
 
     // Preview: the card as it will look.
     const previewEmoji = el("div", {class: "preview-emoji", "aria-hidden": "true"});
@@ -131,10 +133,7 @@
     const swatches = el("div", {class: "swatches", role: "radiogroup", "aria-label": "Colour"});
 
     // Schedule
-    const scheduleButtons = el("div", {class: "segmented", role: "radiogroup", "aria-label": "Schedule"},
-      SCHEDULES.map(([value, label, icon]) => el("button", {type: "button", class: "segment", role: "radio",
-        dataset: {value}, onclick: () => { state.schedule = value; paint(); }},
-      el("span", {class: "segment-icon", "aria-hidden": "true"}, icon), el("span", {}, label))));
+    const scheduleButtons = el("div", {class: "segmented", role: "radiogroup", "aria-label": "Schedule"});
     const dayChips = el("div", {class: "day-chips", role: "group", "aria-label": "Weekdays"},
       DAYS.map(([letter, name], day) => el("button", {type: "button", class: "day-chip", "aria-label": name,
         dataset: {day: String(day)}, onclick: () => {
@@ -210,7 +209,7 @@
     });
 
     function formValue() {
-      return {
+      const value = {
         name: state.name,
         emoji: state.emoji,
         colour: state.colour,
@@ -220,10 +219,18 @@
         unit: state.unit,
         daily_goal: state.unit.trim() ? state.daily_goal : "",
       };
+      if (habit && state.emoji === startLook.emoji) delete value.emoji;
+      if (habit && state.colour === startLook.colour) delete value.colour;
+      return value;
     }
 
     function drawPickers() {
       if (!pickerChoices) return;
+      if (!state.schedule) state.schedule = pickerChoices.schedules[0].value;
+      scheduleButtons.replaceChildren(...pickerChoices.schedules.map((choice) =>
+        el("button", {type: "button", class: "segment", role: "radio", dataset: {value: choice.value},
+          onclick: () => { state.schedule = choice.value; paint(); }},
+        el("span", {class: "segment-icon", "aria-hidden": "true"}, choice.icon), el("span", {}, choice.label))));
       swatches.replaceChildren(
         swatch(null, "Auto"),
         ...pickerChoices.colours.map((choice) => swatch(choice.colour, choice.name)));
@@ -283,13 +290,13 @@
 
     // Bring every control in line with the state.
     function paint() {
-      const autoEmoji = state.suggested[0] || "✨";
+      const autoEmoji = keptAuto("emoji") || state.suggested[0] || "✨";
       const shownEmoji = state.emoji || autoEmoji;
       previewEmoji.textContent = shownEmoji;
       previewName.textContent = state.name.trim() || "Your new habit";
-      previewNote.textContent = describe();
-      preview.style.setProperty("--c", state.colour || "#7C4DFF");
-      preview.classList.toggle("is-auto-colour", !state.colour);
+      describeSoon();
+      preview.style.setProperty("--c", state.colour || keptAuto("colour") || "#7C4DFF");
+      preview.classList.toggle("is-auto-colour", !state.colour && !keptAuto("colour"));
 
       form.querySelectorAll(".emoji-option").forEach((button) => {
         const picked = button.dataset.emoji === (state.emoji || "");
@@ -310,8 +317,9 @@
         button.classList.toggle("is-picked", picked);
         button.setAttribute("aria-checked", String(picked));
       });
-      daysBox.hidden = state.schedule !== "ON_THESE_WEEKDAYS";
-      targetBox.hidden = state.schedule !== "WEEKLY_TARGET";
+      const schedule = pickerChoices && pickerChoices.schedules.find((choice) => choice.value === state.schedule);
+      daysBox.hidden = !(schedule && schedule.shows_weekdays);
+      targetBox.hidden = !(schedule && schedule.shows_weekly_target);
       dayChips.querySelectorAll(".day-chip").forEach((chip) => {
         const on = state.weekdays.has(Number(chip.dataset.day));
         chip.classList.toggle("is-on", on);
@@ -328,17 +336,25 @@
       goalInput.disabled = !hasUnit;
       goalInput.placeholder = hasUnit ? "e.g. 20" : "Add a Unit first";
       goalUnit.textContent = hasUnit ? state.unit.trim() : "";
-      form.style.setProperty("--c", state.colour || "#7C4DFF");
+      form.style.setProperty("--c", state.colour || keptAuto("colour") || "#7C4DFF");
     }
 
-    function describe() {
-      let text;
-      if (state.schedule === "EVERY_DAY") text = "Every day";
-      else if (state.schedule === "WEEKLY_TARGET") text = `${state.weekly_target} day${state.weekly_target === 1 ? "" : "s"} a week`;
-      else text = state.weekdays.size ? [...state.weekdays].sort().map((day) => DAYS[day][1]).join(", ") : "Pick some days";
-      const unit = state.unit.trim();
-      if (unit) text += state.daily_goal.trim() ? ` · ${state.daily_goal.trim()} ${unit} a day` : ` · in ${unit}`;
-      return text;
+    // The preview's line, worded by the API as the Habit list will word it; a refusal shows instead.
+    let describeTimer = null;
+    let described = "";
+    function describeSoon() {
+      if (!state.schedule) return;
+      const sent = JSON.stringify(formValue());
+      if (sent === described) return;
+      described = sent;
+      clearTimeout(describeTimer);
+      describeTimer = setTimeout(async () => {
+        try {
+          previewNote.textContent = (await App.api.post("/api/habits/describe", JSON.parse(sent))).description;
+        } catch (err) {
+          previewNote.textContent = err.message;
+        }
+      }, 150);
     }
 
     const sheet = App.ui.sheet({title, content: form});
