@@ -90,6 +90,43 @@ def test_its_own_names_at_its_own_port_are_answered(web, host):
     assert response.status == 200
 
 
+def test_a_body_over_16_kb_gives_413_and_changes_nothing(web):
+    body = b'{"name": "Meditate", "schedule": "EVERY_DAY", "pad": "' + b"x" * 20_000 + b'"}'
+
+    response = web.request("POST", "/api/habits", body=body)
+
+    assert response.status == 413
+    assert "error" in response.json
+    assert not _habit_was_added(web)
+
+
+@pytest.mark.parametrize("length", ["abc", "-5", "1e3"])
+def test_a_bad_content_length_gives_400(web, length):
+    response = web.request("POST", "/api/habits", body=NEW_HABIT, headers={"CONTENT_LENGTH": length})
+
+    assert response.status == 400
+    assert "error" in response.json
+    assert not _habit_was_added(web)
+
+
+def test_a_json_body_on_a_read_is_ignored(web):
+    for path in ("/", "/api/report"):
+        response = web.request("GET", path, body=b"{not json", headers={"CONTENT_LENGTH": "abc"})
+        assert response.status == 200, path
+
+
+def test_head_is_get_without_a_body(web):
+    page = web.get("/")
+
+    response = web.request("HEAD", "/")
+
+    assert response.status == 200
+    assert response.body == b""
+    assert response.headers["content-type"] == page.headers["content-type"]
+    assert response.headers["content-length"] == str(len(page.body))
+    assert web.request("HEAD", "/api/report").status == 200
+
+
 def test_the_printed_wifi_address_is_answered_too(monkeypatch, tmp_path):
     monkeypatch.setenv("HABIT_TRACKER_DB", str(tmp_path / "habits.db"))
     started = {}

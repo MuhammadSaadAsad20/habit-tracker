@@ -34,6 +34,7 @@ STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 403: "
 
 
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
+MAX_BODY = 16 * 1024
 
 
 def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now, *, hosts=LOCAL_HOSTS):
@@ -48,14 +49,18 @@ def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now, *, hos
 
     def app(environ, start_response):
         request = Request.from_environ(environ)
+        head = request.method == "HEAD"
+        if head:  # Answered as GET, without the body.
+            request.method = "GET"
         if request.path.startswith("/api/"):
             status, headers, body = _api(request, context, environ, hosts)
         elif not _addressed_to(request, environ, hosts):
             status, headers, body = 403, [("Content-Type", "text/plain; charset=utf-8")], b"Unknown host"
         else:
             status, headers, body = _static(request, static)
+        headers.append(("Content-Length", str(len(body))))
         start_response(STATUS_TEXT.get(status, f"{status} Unknown"), headers)
-        return [body]
+        return [b"" if head else body]
 
     return app
 
@@ -110,8 +115,13 @@ def _refuse_cross_site(request: Request, environ) -> None:
 
 
 def _read_body(environ):
-    """The JSON body of an API write, as a Python value."""
-    length = int(environ.get("CONTENT_LENGTH") or 0)
+    """The JSON body of an API write, as a Python value; at most MAX_BODY bytes are ever read."""
+    length_text = (environ.get("CONTENT_LENGTH") or "0").strip()
+    if not length_text.isdecimal():
+        raise Refused(400, "The request's Content-Length isn't a number.")
+    length = int(length_text)
+    if length > MAX_BODY:
+        raise Refused(413, "That request is too large.")
     raw = environ["wsgi.input"].read(length) if length else b""
     try:
         return json.loads(raw) if raw else {}
