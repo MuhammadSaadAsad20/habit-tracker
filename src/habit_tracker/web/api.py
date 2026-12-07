@@ -36,7 +36,7 @@ STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 404: "
 def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):
     """The WSGI app on the database at `db_path`, taking "now" from `clock`."""
     context = Context(Path(db_path), clock)
-    static = resources.files("habit_tracker.web") / "static"
+    static = _static_files(resources.files("habit_tracker.web") / "static")
 
     def app(environ, start_response):
         request = Request.from_environ(environ)
@@ -81,16 +81,25 @@ def _dispatch(request: Request, context: Context) -> Reply:
     raise NotFound()
 
 
-def _static(request: Request, static) -> tuple[int, list[tuple[str, str]], bytes]:
-    name = "index.html" if request.path == "/" else request.path.lstrip("/")
-    parts = name.split("/")
-    if request.method != "GET" or any(part in ("", ".", "..") for part in parts):
+def _static_files(folder, prefix: str = "/") -> dict:
+    """Every file under `folder`, keyed by its URL path, with its content type: the only files ever served."""
+    files = {}
+    for entry in folder.iterdir():
+        if entry.is_dir():
+            files.update(_static_files(entry, f"{prefix}{entry.name}/"))
+        elif entry.is_file():
+            suffix = Path(entry.name).suffix
+            content_type = (CONTENT_TYPES.get(suffix) or mimetypes.guess_type(entry.name)[0]
+                            or "application/octet-stream")
+            files[prefix + entry.name] = (entry, content_type)
+    return files
+
+
+def _static(request: Request, files: dict) -> tuple[int, list[tuple[str, str]], bytes]:
+    found = files.get("/index.html" if request.path == "/" else request.path)
+    if request.method != "GET" or found is None:
         return _not_found()
-    file = static.joinpath(*parts)
-    if not file.is_file():
-        return _not_found()
-    suffix = Path(name).suffix
-    content_type = CONTENT_TYPES.get(suffix) or mimetypes.guess_type(name)[0] or "application/octet-stream"
+    file, content_type = found
     return 200, [("Content-Type", content_type), ("Cache-Control", "no-cache")], file.read_bytes()
 
 
