@@ -111,10 +111,10 @@
       items.push({label: "Log entry", icon: "plus", run: () => App.entries.record(row)});
       items.push({label: "View entries", icon: "list-checks", run: () => App.entries.list(row, row.day)});
     }
-    items.push({label: "Edit", icon: "pencil", run: () => App.habits.editNamed(row.name)});
-    items.push({label: "Archive", icon: "archive", run: () => App.habits.archiveNamed(row.name)});
+    items.push({label: "Edit", icon: "pencil", run: () => App.habits.editNamed(row)});
+    items.push({label: "Archive", icon: "archive", run: () => App.habits.archiveNamed(row)});
     items.push("divider");
-    items.push({label: "Delete…", icon: "trash", danger: true, run: () => App.habits.deleteNamed(row.name)});
+    items.push({label: "Delete…", icon: "trash", danger: true, run: () => App.habits.deleteNamed(row)});
     return items;
   }
 

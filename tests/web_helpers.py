@@ -6,7 +6,10 @@ Web test modules import the fixtures they use:
 
 `web.get("/api/report")` returns a Response with `.status` (an int), `.headers`
 (lower-cased names), `.body` (bytes), `.text` and `.json`. `web.post`,
-`web.patch` and `web.delete` take an optional `json=` body. Move time with
+`web.patch` and `web.delete` take an optional `json=` body. `web.request` also takes
+`headers=` (CGI-style names such as `HTTP_ORIGIN` or `CONTENT_TYPE`, overriding the
+defaults) and a raw `body=`. Requests come addressed to `Host: localhost`, and
+writes carry `Content-Type: application/json`, as the page's own requests do. Move time with
 `clock.now = datetime(...)`; `cli("checkin Read")` runs a `habit` command
 against the same database at the clock's time.
 """
@@ -56,20 +59,24 @@ class WebClient:
     def __init__(self, app):
         self.app = app
 
-    def request(self, method: str, url: str, json=None) -> Response:
+    def request(self, method: str, url: str, json=None, headers=None, body: bytes | None = None) -> Response:
         parts = urlsplit(url)
-        body = b"" if json is None else jsonlib.dumps(json).encode("utf-8")
+        if body is None:
+            body = b"" if json is None else jsonlib.dumps(json).encode("utf-8")
+        is_write = method not in ("GET", "HEAD")
         environ = {
             "REQUEST_METHOD": method,
             # As wsgiref does: percent-decoded, UTF-8 bytes seen as latin-1 text.
             "PATH_INFO": unquote(parts.path).encode("utf-8").decode("latin-1"),
             "QUERY_STRING": parts.query,
-            "CONTENT_TYPE": "application/json" if json is not None else "",
+            "CONTENT_TYPE": "application/json" if json is not None or is_write else "",
             "CONTENT_LENGTH": str(len(body)),
             "wsgi.input": io.BytesIO(body),
-            "SERVER_NAME": "testserver",
+            "SERVER_NAME": "localhost",
             "SERVER_PORT": "80",
+            "HTTP_HOST": "localhost",
             "wsgi.url_scheme": "http",
+            **(headers or {}),
         }
         started = {}
 

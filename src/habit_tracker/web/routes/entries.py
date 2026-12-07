@@ -1,13 +1,15 @@
 """Entries: POST /api/entries, GET /api/entries?habit=&day=, DELETE /api/entries/<id> (ticket 03).
 
 POST answers `{"entry_id", "message", "report"}`: the Day's refreshed report rides along,
-as with check-ins, so the page knows from `all_done` whether to celebrate.
+as with check-ins, so the page knows from `all_done` whether to celebrate. Messages are in
+app wording ("Recorded 12 pages for Read · today", "Removed 15 pages from Read").
 """
 
 from habit_tracker import form_values
 from habit_tracker.domain import HabitError
 from habit_tracker.web.http import Context, Request, Routes
 from habit_tracker.web.routes.report import report_for
+from habit_tracker.web.wording import entry_recorded, entry_removed
 
 routes = Routes()
 
@@ -20,11 +22,14 @@ def record_entry(request: Request, context: Context):
     now = context.now()
     day = context.day(body.get("day"))
     at = now.time() if day == now.date() else None
+    amount = form_values.amount(body.get("amount"))
     with context.open() as session:
-        entry = session.tracker.record_entry(
-            str(body.get("habit", "")), form_values.amount(body.get("amount")), day, at, now.date()
-        )
-    return {"entry_id": entry.entry_id, "message": entry.message, "report": report_for(day, context)}
+        entry = session.tracker.record_entry(str(body.get("habit", "")), amount, day, at, now.date())
+        habit_id = session.storage.entry(entry.entry_id).habit_id
+        name = session.storage.habit_by_id(habit_id).name
+        unit = session.storage.settings_on(habit_id, day).unit
+    message = entry_recorded(amount, unit, name, day, now.date())
+    return {"entry_id": entry.entry_id, "message": message, "report": report_for(day, context)}
 
 
 @routes.get("/api/entries")
@@ -49,7 +54,11 @@ def list_entries(request: Request, context: Context):
 def remove_entry(request: Request, context: Context):
     """Remove an Entry by its id: the toast's Undo and the Entries sheet's remove button."""
     text = request.params["entry_id"]
-    if not text.isdigit():
-        raise HabitError(f"No Entry #{text}.")
     with context.open() as session:
-        return {"message": session.tracker.remove_entry(int(text))}
+        found = session.storage.entry(int(text)) if text.isdigit() else None
+        if found is None:
+            raise HabitError("That Entry was already removed.")
+        name = session.storage.habit_by_id(found.habit_id).name
+        settings = session.storage.settings_on(found.habit_id, found.day)
+        session.tracker.remove_entry(int(text))
+    return {"message": entry_removed(found.quantity, settings.unit if settings else None, name)}

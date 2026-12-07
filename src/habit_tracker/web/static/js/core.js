@@ -26,9 +26,10 @@
 
   async function request(method, path, body) {
     const options = {method, headers: {Accept: "application/json"}};
-    if (body !== undefined) {
+    if (method !== "GET") {
+      // The server takes changes only as JSON, even body-less ones such as a delete.
       options.headers["Content-Type"] = "application/json";
-      options.body = JSON.stringify(body);
+      options.body = JSON.stringify(body === undefined ? {} : body);
     }
     let response;
     try {

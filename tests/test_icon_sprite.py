@@ -53,3 +53,12 @@ def test_every_icon_the_front_end_names_is_in_the_sprite():
 
     assert named, "expected the front end to use the sprite"
     assert named <= symbols, f"not in the sprite: {sorted(named - symbols)}"
+
+
+def test_every_icon_a_habit_can_have_is_in_the_sprite():
+    from habit_tracker.web.looks import FALLBACK_ICONS, HABIT_ICONS
+
+    symbols = _symbols((STATIC / "icons" / "sprite.svg").read_text(encoding="utf-8"))
+    icons = {name for name, _, _ in HABIT_ICONS} | set(FALLBACK_ICONS)
+
+    assert icons <= symbols, f"not in the sprite: {sorted(icons - symbols)}"

@@ -347,7 +347,8 @@
       clearTimeout(describeTimer);
       describeTimer = setTimeout(async () => {
         try {
-          previewNote.textContent = (await App.api.post("/api/habits/describe", JSON.parse(sent))).description;
+          const preview = await App.api.post("/api/habits/describe", JSON.parse(sent));
+          previewNote.textContent = preview.description ?? preview.problem;
         } catch (err) {
           previewNote.textContent = err.message;
         }
