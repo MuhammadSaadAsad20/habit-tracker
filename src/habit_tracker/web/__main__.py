@@ -12,7 +12,7 @@ from collections.abc import Callable
 from wsgiref.simple_server import WSGIRequestHandler, WSGIServer, make_server
 
 from habit_tracker.storage import default_db_path
-from habit_tracker.web.api import make_app
+from habit_tracker.web.api import LOCAL_HOSTS, make_app
 
 DEFAULT_PORT = 8765
 
@@ -69,11 +69,11 @@ def main(
 ) -> int:
     args = _parser().parse_args(argv)
     host = "127.0.0.1" if args.local else "0.0.0.0"
-    app = make_app(default_db_path())
+    address = None if args.local else wifi_address()
+    app = make_app(default_db_path(), hosts=LOCAL_HOSTS + ((address,) if address else ()))
     print("Habit tracker web app")
     print(f"  On this PC:  http://localhost:{args.port}")
     if not args.local:
-        address = wifi_address()
         if address:
             print(f"  On your phone (same Wi-Fi):  http://{address}:{args.port}")
         else:

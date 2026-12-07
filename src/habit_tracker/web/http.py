@@ -14,7 +14,6 @@ status. A `HabitError` it raises becomes 400 `{"error": message}`; `NotFound`
 becomes 404.
 """
 
-import json
 import re
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
@@ -32,6 +31,14 @@ class NotFound(Exception):
     """No such route or thing: answered with 404."""
 
 
+class Refused(Exception):
+    """A request the server won't take (cross-site, foreign host, bad body): answered with `status`."""
+
+    def __init__(self, status: int, message: str):
+        super().__init__(message)
+        self.status = status
+
+
 @dataclass
 class Request:
     method: str
@@ -39,20 +46,25 @@ class Request:
     query: dict[str, str] = field(default_factory=dict)
     body: Any = None
     params: dict[str, str] = field(default_factory=dict)  # Filled from the route's <placeholders>.
+    headers: dict[str, str] = field(default_factory=dict)  # Lower-case names, such as "origin".
 
     @classmethod
     def from_environ(cls, environ) -> "Request":
+        """The request line and headers; the body is read later, only for API writes (see `read_body`)."""
         query = {key: values[-1] for key, values in parse_qs(environ.get("QUERY_STRING", "")).items()}
-        length = int(environ.get("CONTENT_LENGTH") or 0)
-        raw = environ["wsgi.input"].read(length) if length else b""
-        try:
-            body = json.loads(raw) if raw else {}
-        except ValueError:
-            raise HabitError("The request body isn't valid JSON.") from None
         path = environ.get("PATH_INFO", "/")
         # wsgiref hands PATH_INFO over as latin-1 decoded bytes; get the UTF-8 text back.
         path = path.encode("latin-1").decode("utf-8", "replace")
-        return cls(environ.get("REQUEST_METHOD", "GET").upper(), path, query, body)
+        headers = {key[5:].lower().replace("_", "-"): value
+                   for key, value in environ.items() if key.startswith("HTTP_")}
+        for key in ("CONTENT_TYPE", "CONTENT_LENGTH"):
+            if environ.get(key):
+                headers[key.lower().replace("_", "-")] = environ[key]
+        return cls(environ.get("REQUEST_METHOD", "GET").upper(), path, query, None, {}, headers)
+
+    @property
+    def is_write(self) -> bool:
+        return self.method not in ("GET", "HEAD")
 
 
 @dataclass
