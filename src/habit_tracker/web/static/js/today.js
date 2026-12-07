@@ -52,7 +52,7 @@
   }
 
   function hero(report) {
-    const rings = report.due.slice(0, 7).map((row) => ({fraction: fractionOf(row), gem: row.colour}));
+    const rings = report.due.slice(0, 6).map((row) => ({fraction: fractionOf(row), gem: row.colour}));
     const centre = report.due_count
       ? el("div", {class: "hero-count"},
         el("span", {class: "hero-count-number num"}, String(report.done_count)),
@@ -64,7 +64,7 @@
         el("h1", {class: "hero-date display"}, report.heading),
         el("p", {class: "hero-cheer muted"}, cheer(report))),
       report.due_count
-        ? multiRing({rings: rings.length ? rings : [{fraction: 0}], size: 128, label: report.counter, centre})
+        ? multiRing({rings: rings.length ? rings : [{fraction: 0}], size: 136, label: report.counter, centre})
         : null);
   }
 

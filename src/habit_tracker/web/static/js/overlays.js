@@ -36,6 +36,7 @@
 
   function dialog({title, content, footer = null, variant = "sheet", focus = null, onClose = null, className = ""}) {
     const opener = document.activeElement;
+    const openerLabel = opener && opener.getAttribute ? opener.getAttribute("aria-label") : null;
     const titleId = `dialog-title-${++ids}`;
     const titleNode = el("h2", {class: "dialog-title heading", id: titleId, tabindex: "-1"}, title);
     const body = el("div", {class: "dialog-body"}, content);
@@ -45,11 +46,16 @@
       footer ? el("footer", {class: "dialog-foot"}, footer) : null);
 
     let closed = false;
+    let finished = false;
+    // Leave the modal state first, so the page is no longer inert and focus can go back to the opener.
     const finish = () => {
+      if (finished) return;
+      finished = true;
       if (node.open) node.close();
       node.remove();
       const index = stack.indexOf(handle);
       if (index >= 0) stack.splice(index, 1);
+      restoreFocus(opener, openerLabel);
       if (onClose) onClose();
     };
     const handle = {
@@ -57,7 +63,6 @@
       close() {
         if (closed) return;
         closed = true;
-        if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus({preventScroll: true});
         node.classList.add("is-closing");
         if (App.ui.reducedMotion()) finish();
         else setTimeout(finish, 240);
@@ -76,6 +81,15 @@
     stack.push(handle);
     (focus || titleNode).focus({preventScroll: true});
     return handle;
+  }
+
+  // Put focus back on what opened a dialog; if a redraw replaced it, on its twin with the same name.
+  function restoreFocus(opener, label) {
+    let target = opener && opener.isConnected ? opener : null;
+    if (!target && label) {
+      target = [...document.querySelectorAll("[aria-label]")].find((node) => node.getAttribute("aria-label") === label && !node.closest("dialog"));
+    }
+    if (target && typeof target.focus === "function") target.focus({preventScroll: true});
   }
 
   function sheet({title, content, onClose} = {}) {
@@ -101,21 +115,29 @@
     }));
     const node = el("dialog", {class: "menu", "aria-label": "Actions"}, list);
 
+    const openerLabel = opener && opener.getAttribute ? opener.getAttribute("aria-label") : null;
     let closed = false;
-    const close = (restore = true) => {
+    const finish = () => {
+      if (node.open) node.close();
+      node.remove();
+      restoreFocus(opener, openerLabel);
+    };
+    // Choosing an item closes at once (its action may open a dialog that must find focus on the opener);
+    // Escape and a tap outside fade it out.
+    const close = (animate = true) => {
       if (closed) return;
       closed = true;
-      if (restore && opener && opener.isConnected) opener.focus({preventScroll: true});
+      if (!animate || App.ui.reducedMotion()) return finish();
       node.classList.add("is-closing");
-      setTimeout(() => { if (node.open) node.close(); node.remove(); }, App.ui.reducedMotion() ? 0 : 150);
+      setTimeout(finish, 150);
     };
     const choose = (item) => {
-      close();
+      close(false);
       item.run();
     };
 
     node.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
-    node.addEventListener("close", () => { closed = true; node.remove(); });
+    node.addEventListener("close", () => { if (!closed) { closed = true; finish(); } });
     node.addEventListener("click", (event) => { if (event.target === node) close(); });
     node.addEventListener("keydown", (event) => {
       const enabled = buttons.filter((b) => !b.disabled);
