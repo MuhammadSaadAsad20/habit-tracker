@@ -30,7 +30,7 @@ CONTENT_TYPES = {
 }
 
 STATUS_TEXT = {200: "200 OK", 201: "201 Created", 400: "400 Bad Request", 404: "404 Not Found",
-               405: "405 Method Not Allowed", 500: "500 Internal Server Error"}
+               405: "405 Method Not Allowed"}
 
 
 def make_app(db_path: Path, clock: Callable[[], datetime] = datetime.now):

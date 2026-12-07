@@ -3,8 +3,8 @@
 - report: GET /api/report (the Daily Report; History adds ?day=)
 - checkins: POST /api/checkin, POST /api/uncheck
 - entries: POST /api/entries, GET /api/entries, DELETE /api/entries/<id>
-- habits: GET/POST /api/habits, PATCH/DELETE /api/habits/<name>, archive and restore
-- history: GET /api/week (the History tab's week strip)
+- habits: GET/POST /api/habits, POST /api/habits/describe, GET /api/looks, PATCH/DELETE /api/habits/<name>, archive and restore
+- history: GET /api/week (the History tab's week strip: Done and due counts per Day)
 
 Add a route by decorating a handler in its feature's module; nothing here changes.
 """

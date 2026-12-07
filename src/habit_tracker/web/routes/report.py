@@ -21,8 +21,8 @@ def report_for(day: date, context: Context) -> dict:
     today = context.today()
     with context.open() as session:
         report = session.tracker.daily_report(day, today)
-        due = [card(session, line) for line in report.due]
-        not_due = [card(session, line) for line in report.not_due]
+        due = [report_card(session, line) for line in report.due]
+        not_due = [report_card(session, line) for line in report.not_due]
     done_count = sum(row["done"] for row in due)
     return {
         "day": day.isoformat(),
@@ -41,10 +41,9 @@ def report_for(day: date, context: Context) -> dict:
     }
 
 
-def card(session: Session, line: ReportLine) -> dict:
+def report_card(session: Session, line: ReportLine) -> dict:
     """One Habit's card: its Daily Report line, worded as the CLI words it, and its looks."""
-    habit = session.storage.find_habit(line.name)
-    look = look_of(session.storage, habit.id)
+    look = look_of(session.storage, session.habit_id(line.name))
     return {
         "name": line.name,
         "done": line.done,

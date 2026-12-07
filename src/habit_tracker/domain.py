@@ -4,7 +4,7 @@ import math
 from dataclasses import dataclass
 from datetime import date, time, timedelta
 
-from habit_tracker.storage import ALL_WEEKDAYS, Habit, Settings, Storage
+from habit_tracker.storage import ALL_WEEKDAYS, EntryRow, Habit, Settings, Storage
 
 
 @dataclass
@@ -37,11 +37,11 @@ class RecordedEntry:
 
 @dataclass(frozen=True)
 class DayEntries:
-    """A Habit's Entries on one Day: (id, "HH:MM" or None, quantity) rows, earliest first."""
+    """A Habit's Entries on one Day, earliest first."""
 
     habit_name: str
     unit: str | None
-    rows: list[tuple[int, str | None, float]]
+    rows: list[EntryRow]
 
 
 class HabitError(Exception):
@@ -55,6 +55,10 @@ class ArchivedHabitError(HabitError):
         super().__init__(message)
         self.habit_name = habit_name
 
+
+WEEKLY_TARGET_RANGE = "A Weekly target must be between 1 and 7."
+DAILY_GOAL_MUST_BE_POSITIVE = "A Daily goal must be a number greater than zero."
+PICK_A_WEEKDAY = "Pick at least one day of the week."
 
 KEEP = object()
 """Passed to Tracker.edit for a setting that should stay as it is."""
@@ -81,13 +85,19 @@ def _check_not_future(day: date, today: date) -> None:
         raise HabitError(f"{day.isoformat()} is in the future.")
 
 
+def _check_some_weekdays(weekdays: set[int] | None) -> None:
+    """Refuse Weekdays given as none at all (None means none were given)."""
+    if weekdays is not None and not weekdays:
+        raise HabitError(PICK_A_WEEKDAY)
+
+
 def _check_settings(settings: Settings) -> None:
     if settings.daily_goal is not None and settings.unit is None:
         raise HabitError("A Daily goal needs a Unit: add --unit, e.g. --unit pages.")
     if settings.daily_goal is not None and not _is_positive_number(settings.daily_goal):
-        raise HabitError("A Daily goal must be a number greater than zero.")
+        raise HabitError(DAILY_GOAL_MUST_BE_POSITIVE)
     if settings.weekly_target is not None and not 1 <= settings.weekly_target <= 7:
-        raise HabitError("A Weekly target must be between 1 and 7.")
+        raise HabitError(WEEKLY_TARGET_RANGE)
 
 
 class Tracker:
@@ -108,8 +118,7 @@ class Tracker:
         self._check_name_free(name)
         if weekly_target is not None and weekdays is not None:
             raise HabitError("Give a Habit Weekdays or a Weekly target, not both.")
-        if weekdays is not None and not weekdays:
-            raise HabitError("Pick at least one day of the week.")
+        _check_some_weekdays(weekdays)
         days = ALL_WEEKDAYS if weekdays is None else _weekday_digits(weekdays)
         settings = Settings(days, unit, daily_goal, weekly_target)
         _check_settings(settings)
@@ -129,6 +138,7 @@ class Tracker:
         """Change a Habit's settings from today on; earlier Days keep the settings they had."""
         habit_id, habit_name = self._habit(name)
         settings = self._storage.settings_on(habit_id, today)
+        _check_some_weekdays(weekdays)
         if weekdays is not None:
             settings = settings._replace(weekdays=_weekday_digits(weekdays), weekly_target=None)
         if weekly_target is not None:
@@ -232,8 +242,8 @@ class Tracker:
         if not found.rows:
             return [f"No Entries for {found.habit_name} on {day.isoformat()}."]
         return [
-            f"#{entry_id}  {at or '--:--'}  {quantity:g}{unit}"
-            for entry_id, at, quantity in found.rows
+            f"#{row.entry_id}  {row.time or '--:--'}  {row.quantity:g}{unit}"
+            for row in found.rows
         ]
 
     def remove_entry(self, entry_id: int) -> str:

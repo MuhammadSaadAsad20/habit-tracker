@@ -68,6 +68,10 @@ class Session:
     storage: Storage
     tracker: Tracker
 
+    def habit_id(self, name: str) -> int:
+        """The id of the Habit named `name` (any case); an unknown name gets the domain's message."""
+        return self.storage.find_habit(self.tracker.habit_name(name)).id
+
 
 class Context:
     """What every handler shares: the database path and the clock."""
@@ -117,13 +121,13 @@ class Routes:
     def __init__(self):
         self.routes: list[Route] = []
 
-    def add(self, method: str, path: str, handler: Handler) -> None:
+    def _add(self, method: str, path: str, handler: Handler) -> None:
         regex = re.sub(r"<(\w+)>", r"(?P<\1>[^/]+)", path)
         self.routes.append(Route(method, re.compile(f"^{regex}$"), handler))
 
     def _decorator(self, method: str, path: str):
         def register(handler: Handler) -> Handler:
-            self.add(method, path, handler)
+            self._add(method, path, handler)
             return handler
 
         return register

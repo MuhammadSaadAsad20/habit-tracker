@@ -84,6 +84,21 @@ class Habit(NamedTuple):
     name: str
 
 
+class EntryRow(NamedTuple):
+    """One Entry as stored: its id, its time ("HH:MM", or None when backfilled) and its quantity."""
+
+    entry_id: int
+    time: str | None
+    quantity: float
+
+
+class ChosenLook(NamedTuple):
+    """The web app's chosen card colour and emoji for a Habit; None for each left automatic."""
+
+    colour: str | None = None
+    emoji: str | None = None
+
+
 class Storage:
     def __init__(self, path: Path):
         self._db = sqlite3.connect(path)
@@ -181,12 +196,13 @@ class Storage:
         ).fetchone()
         return total
 
-    def entries_on(self, habit_id: int, day: date) -> list[tuple[int, str | None, float]]:
-        return self._db.execute(
+    def entries_on(self, habit_id: int, day: date) -> list[EntryRow]:
+        rows = self._db.execute(
             "SELECT id, time, quantity FROM entries WHERE habit_id = ? AND day = ?"
             " ORDER BY time IS NULL, time, id",
             (habit_id, day.isoformat()),
         ).fetchall()
+        return [EntryRow(*row) for row in rows]
 
     def remove_entry(self, entry_id: int) -> bool:
         with self._db:
@@ -223,20 +239,23 @@ class Storage:
         ).fetchone()
         return row is not None
 
-    def chosen_look(self, habit_id: int) -> tuple[str | None, str | None]:
+    def chosen_look(self, habit_id: int) -> ChosenLook:
         """The colour and emoji chosen for a Habit in the web app; None for each not chosen."""
         row = self._db.execute(
             "SELECT colour, emoji FROM habit_looks WHERE habit_id = ?", (habit_id,)
         ).fetchone()
-        return tuple(row) if row else (None, None)
+        return ChosenLook(*row) if row else ChosenLook()
 
-    def set_look(self, habit_id: int, colour: str | None, emoji: str | None) -> None:
-        """Choose a Habit's colour and emoji; None leaves that one to its default."""
+    def set_look(self, habit_id: int, look: ChosenLook) -> None:
+        """Choose a Habit's colour and emoji; None leaves that one to its default (both None: forget the row)."""
         with self._db:
-            self._db.execute(
-                "INSERT OR REPLACE INTO habit_looks (habit_id, colour, emoji) VALUES (?, ?, ?)",
-                (habit_id, colour, emoji),
-            )
+            if look == ChosenLook():
+                self._db.execute("DELETE FROM habit_looks WHERE habit_id = ?", (habit_id,))
+            else:
+                self._db.execute(
+                    "INSERT OR REPLACE INTO habit_looks (habit_id, colour, emoji) VALUES (?, ?, ?)",
+                    (habit_id, look.colour, look.emoji),
+                )
 
     def delete_habit(self, habit_id: int) -> None:
         """Delete a Habit; its settings, archive periods, Check-ins and Entries cascade."""
