@@ -1,0 +1,39 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; }
+    #log-title { position: absolute; left: 130px; top: 340px; width: 740px; margin: 0;
+      font: 800 88px/1.02 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.03em; color: #F4F2FA; }
+    #log-title .w { display: inline-block; transform-origin: 0 80%; }
+    #log-title .hot { color: #60A5FA; }
+    #log-win { position: absolute; left: 90px; top: 620px; width: 900px; height: 880px;
+      border-radius: 56px; overflow: hidden; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.10); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55); }
+    #log-cam { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    #log-cam video, #log-cam img { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    #log-win .tap { position: absolute; left: 0; top: 0; width: 110px; height: 110px; border-radius: 50%;
+      border: 6px solid rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.18); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="log" data-width="1080" data-height="1920">
+    <h1 id="log-title" data-layout-allow-overflow><span class="w">Log</span> <span class="w">what</span> <span class="w hot">counts.</span></h1>
+    <div id="log-win" data-layout-allow-overflow>
+      <div id="log-cam"><video id="log-vid" class="clip" data-start="0" data-duration="3.692" data-media-start="0.11" data-track-index="1" muted playsinline src="assets/screens/04-read-entry.mp4"></video></div>
+      <div class="tap" id="log-tap0"></div><div class="tap" id="log-tap1"></div><div class="tap" id="log-tap2"></div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#log-cam", {x: -18.0, y: -440.0, scale: 0.8}, 0);
+    tl.to("#log-cam", {x: -47.2, y: -920.0, scale: 0.85, duration: 0.45, ease: "power3.inOut"}, 0.75);
+    tl.to("#log-cam", {x: -47.2, y: -1272.2, scale: 0.85, duration: 0.45, ease: "power3.inOut"}, 1.5);
+    tl.to("#log-cam", {x: -18.0, y: -440.0, scale: 0.8, duration: 0.5, ease: "power3.inOut"}, 2.3);
+    tl.set("#log-tap0", {x: 751.8, y: 299.4}, 0);
+    tl.fromTo("#log-tap0", {scale: 0.5, opacity: 0.9}, {scale: 1.25, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false}, 0.43);
+    tl.set("#log-tap1", {x: 395.1, y: 182.7}, 0);
+    tl.fromTo("#log-tap1", {scale: 0.5, opacity: 0.9}, {scale: 1.25, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false}, 1.36);
+    tl.set("#log-tap2", {x: 395.1, y: 708.5}, 0);
+    tl.fromTo("#log-tap2", {scale: 0.5, opacity: 0.9}, {scale: 1.25, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false}, 1.99);
+    tl.fromTo("#log-title", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.out"}, 0);
+    window.__timelines["log"] = tl;
+  </script>
+</template>

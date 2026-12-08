@@ -1,0 +1,32 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; }
+    #end-icon { position: absolute; left: 380px; top: 360px; width: 320px; height: 320px; }
+    #end-name { position: absolute; left: 0; top: 730px; width: 1080px; margin: 0; text-align: center;
+      font: 800 132px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; color: #F4F2FA; }
+    #end-line { position: absolute; left: 0; top: 890px; width: 1080px; margin: 0; text-align: center;
+      font: 600 42px/1.2 "Plus Jakarta Sans", sans-serif; color: #B0ABC0; }
+    #end-link { position: absolute; left: 200px; top: 1000px; width: 600px; height: 128px; border-radius: 40px; flex-direction: column; gap: 8px;
+      background: #A78BFA; color: #0B0B10; display: flex; align-items: center; justify-content: center;
+      font: 700 30px/1.1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.01em; }
+    #end-bio { position: absolute; left: 0; top: 1170px; width: 1080px; margin: 0; text-align: center;
+      font: 700 40px/1 "Plus Jakarta Sans", sans-serif; color: #F4F2FA; }
+  </style>
+  <div id="root" data-composition-id="endcard" data-width="1080" data-height="1920">
+    <img id="end-icon" src="assets/icon.svg" alt="Habits app icon">
+    <h2 id="end-name">Habits</h2>
+    <p id="end-line">Free, in your browser</p>
+    <div id="end-link"><span>muhammadsaadasad20.github.io</span><span>/habit-tracker</span></div>
+    <p id="end-bio">Link in bio</p>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#end-icon", { y: -260, rotation: -12, scale: 0.7 }, { y: 0, rotation: 0, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 0);
+    tl.fromTo("#end-name", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" }, 0.462);
+    tl.fromTo("#end-line", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.692);
+    tl.fromTo("#end-link", { scaleX: 0.2, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.35, ease: "power3.out" }, 0.923);
+    tl.fromTo("#end-bio", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.154);
+    window.__timelines["endcard"] = tl;
+  </script>
+</template>

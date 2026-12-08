@@ -1,0 +1,25 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #A78BFA; overflow: hidden; }
+    #claim-lines { position: absolute; left: 130px; top: 400px; width: 740px; margin: 0;
+      font: 800 128px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; color: #0B0B10; }
+    #claim-lines .line { display: block; transform-origin: 0 80%; }
+    #claim-sub { position: absolute; left: 134px; top: 860px; width: 700px; margin: 0;
+      font: 600 44px/1.25 "Plus Jakarta Sans", sans-serif; color: #1B1430; }
+  </style>
+  <div id="root" data-composition-id="claim" data-width="1080" data-height="1920">
+    <h2 id="claim-lines">
+      <span class="line" id="claim-l1">Free.</span>
+      <span class="line" id="claim-l2">Private.</span>
+      <span class="line" id="claim-l3">No sign-up.</span>
+    </h2>
+    <p id="claim-sub">Stays on your phone.</p>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#claim-lines .line", { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.out", stagger: 0.231 }, 0);
+    tl.fromTo("#claim-sub", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" }, 0.692);
+    window.__timelines["claim"] = tl;
+  </script>
+</template>

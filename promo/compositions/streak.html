@@ -1,0 +1,33 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; }
+    #streak-title { position: absolute; left: 130px; top: 340px; width: 740px; margin: 0;
+      font: 800 88px/1.02 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.03em; color: #F4F2FA; }
+    #streak-title .w { display: inline-block; transform-origin: 0 80%; }
+    #streak-title .hot { color: #FFB547; }
+    #streak-win { position: absolute; left: 90px; top: 620px; width: 900px; height: 880px;
+      border-radius: 56px; overflow: hidden; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.10); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55); }
+    #streak-cam { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    #streak-cam video, #streak-cam img { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    #streak-win .tap { position: absolute; left: 0; top: 0; width: 110px; height: 110px; border-radius: 50%;
+      border: 6px solid rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.18); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="streak" data-width="1080" data-height="1920">
+    <h1 id="streak-title" data-layout-allow-overflow><span class="w hot"><span id="streak-count">0</span></span> <span class="w">days.</span> <span class="w">Still</span> <span class="w">going.</span></h1>
+    <div id="streak-win" data-layout-allow-overflow>
+      <div id="streak-cam"><img id="streak-img" src="assets/screens/08-detail-meditate.png" alt=""></div>
+      
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#streak-cam", {x: -18.0, y: -360.0, scale: 0.8}, 0);
+    tl.to("#streak-cam", {x: -76.5, y: -460.0, scale: 0.9, duration: 1.846, ease: "none"}, 0.0);
+    const n = {v: 0};
+    tl.fromTo(n, {v: 0}, {v: 34, duration: 0.6, ease: "power2.out", onUpdate: () => { document.querySelector("#streak-count").textContent = Math.round(n.v); }}, 0);
+    tl.fromTo("#streak-title .w:not(:first-child)", {opacity: 0}, {opacity: 1, duration: 0.12, stagger: 0.231}, 0.462);
+    window.__timelines["streak"] = tl;
+  </script>
+</template>

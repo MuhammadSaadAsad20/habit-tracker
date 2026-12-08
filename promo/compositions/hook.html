@@ -1,0 +1,31 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; }
+    #hook-title { position: absolute; left: 130px; top: 340px; width: 740px; margin: 0;
+      font: 800 88px/1.02 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.03em; color: #F4F2FA; }
+    #hook-title .w { display: inline-block; transform-origin: 0 80%; }
+    #hook-title .hot { color: #34D399; }
+    #hook-win { position: absolute; left: 90px; top: 620px; width: 900px; height: 880px;
+      border-radius: 56px; overflow: hidden; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.10); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55); }
+    #hook-cam { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    #hook-cam video, #hook-cam img { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    #hook-win .tap { position: absolute; left: 0; top: 0; width: 110px; height: 110px; border-radius: 50%;
+      border: 6px solid rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.18); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <h1 id="hook-title" data-layout-allow-overflow><span class="w">Keep</span> <span class="w">every</span> <span class="w hot">habit.</span></h1>
+    <div id="hook-win" data-layout-allow-overflow>
+      <div id="hook-cam"><img id="hook-img" src="assets/screens/07-all-done.png" alt=""></div>
+      
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#hook-cam", {x: -913.5, y: -211.0, scale: 1.55}, 0);
+    tl.to("#hook-cam", {x: -995.4, y: -240.4, scale: 1.62, duration: 1.846, ease: "none"}, 0.0);
+    tl.set("#hook-title .w", {opacity: 1}, 0);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>
