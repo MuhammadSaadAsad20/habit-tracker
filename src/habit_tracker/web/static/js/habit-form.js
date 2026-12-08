@@ -47,6 +47,7 @@
 
   function build(habit) {
     const uid = `habit-form-${++forms}`;
+    const errorNodes = {};  // each field's error line, by the field's name
     const editing = Boolean(habit);
     const state = {
       name: editing ? habit.name : "",
@@ -79,7 +80,7 @@
     // Name ------------------------------------------------------------------------------------------
     const nameInput = el("input", {class: "field-input form-name-input", id: `${uid}-name`, type: "text", maxlength: "60",
       autocomplete: "off", autocapitalize: "sentences", enterkeyhint: "done", spellcheck: "true",
-      placeholder: "Read, Drink water, Morning run…", value: state.name});
+      placeholder: "Read, Stretch, Morning run", value: state.name});
     nameInput.addEventListener("input", () => { state.name = nameInput.value; paint(); suggestSoon(); });
     nameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") { event.preventDefault(); nameInput.blur(); }
@@ -160,7 +161,6 @@
 
     // Errors -----------------------------------------------------------------------------------------
     const formError = el("p", {class: "field-error form-error", role: "alert", hidden: true});
-    const errorNodes = {};
     function errorLine(key) {
       const node = el("p", {class: "field-error", id: `${uid}-${key}-error`, hidden: true});
       errorNodes[key] = node;
@@ -228,7 +228,7 @@
         el("div", {class: "measure-row"},
           el("div", {class: "measure-text"},
             el("span", {class: "measure-label", id: `${uid}-measure-label`}, "Measure it?"),
-            el("span", {class: "measure-hint", id: `${uid}-measure-hint`}, "Count pages, glasses or km toward a Daily goal")),
+            el("span", {class: "measure-hint", id: `${uid}-measure-hint`}, "Count pages or km, with a Daily goal")),
           measureSwitch),
         measureBox),
       el("div", {class: "form-section"}, lookRow, errorLine("look")),
