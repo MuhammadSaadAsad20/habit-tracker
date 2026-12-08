@@ -20,11 +20,15 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 12-18; audit §1.1, 
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] With a 40-character name, every card's controls stay on screen at 375px; checked by hand with a screenshot
-- [ ] The `⋯` menu and long-press reach Log entry, View entries, Edit, Archive and Delete from every card
-- [ ] Check in, uncheck, log, Undo and the celebration work; focus stays put after each; nothing replays its entrance animation
-- [ ] Contrast is at least 4.5:1 for all text on the screen
-- [ ] Screenshots at 375×812 and 430×932 in `screenshots/`
-- [ ] Any server change is covered test-first; all existing tests still pass
+- [x] With a 40-character name, every card's controls stay on screen at 375px; checked by hand with a screenshot
+- [x] The `⋯` menu and long-press reach Log entry, View entries, Edit, Archive and Delete from every card
+- [x] Check in, uncheck, log, Undo and the celebration work; focus stays put after each; nothing replays its entrance animation
+- [x] Contrast is at least 4.5:1 for all text on the screen
+- [x] Screenshots at 375×812 and 430×932 in `screenshots/`
+- [x] Any server change is covered test-first; all existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at 662c952; code-review fixes merged at 8ed1ff9 (409 tests pass).

@@ -1,6 +1,6 @@
 # Spec: habit-tracker web app v2, "Dark luxe"
 
-Status: ready-for-agent
+Status: done
 
 ## Problem Statement
 

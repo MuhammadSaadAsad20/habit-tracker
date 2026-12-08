@@ -20,8 +20,12 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 20-23; audit §1.3, 
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests: stats' current Streak equals the report's; best Streak survives a break; the 30-day rate counts only due Days; Archived Days are excluded; the heatmap gives 84 Days with statuses; an unknown id gives 404
-- [ ] The detail screen, Entries list with Undo, Manage section and Delete confirmation work at 375×812, checked by hand with screenshots; the phone's back button returns to where you came from
-- [ ] All existing tests still pass
+- [x] Tests: stats' current Streak equals the report's; best Streak survives a break; the 30-day rate counts only due Days; Archived Days are excluded; the heatmap gives 84 Days with statuses; an unknown id gives 404
+- [x] The detail screen, Entries list with Undo, Manage section and Delete confirmation work at 375×812, checked by hand with screenshots; the phone's back button returns to where you came from
+- [x] All existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at bd70fcd; code-review fixes merged at 8ed1ff9 (409 tests pass).

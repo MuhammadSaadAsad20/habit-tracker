@@ -16,8 +16,12 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 24-29; audit §1.4, 
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every Schedule choice, Unit and goal can be added and edited; a rename keeps history; invalid input shows the domain message under the right field. Checked by hand, with screenshots
-- [ ] Save is visible without scrolling at 375×812, including with the keyboard open
-- [ ] Any server change is covered test-first; all existing tests still pass
+- [x] Every Schedule choice, Unit and goal can be added and edited; a rename keeps history; invalid input shows the domain message under the right field. Checked by hand, with screenshots
+- [x] Save is visible without scrolling at 375×812, including with the keyboard open
+- [x] Any server change is covered test-first; all existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at c2cf492; code-review fixes merged at 8ed1ff9 (409 tests pass).

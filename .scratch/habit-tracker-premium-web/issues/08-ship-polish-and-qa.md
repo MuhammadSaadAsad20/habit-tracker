@@ -10,13 +10,13 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (all stories)
 
 **Blocked by:** 04, 05, 06, 07
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A QA checklist covering every story is in this ticket's comments, each item ticked with how it was checked
-- [ ] No console errors on any screen; no text below 4.5:1 contrast; no target under 44px
-- [ ] README documents `habit-web`, `python -m habit_tracker.web`, `--local` and `--port`, phone access, and the security model
-- [ ] Final screenshots in `screenshots/`
-- [ ] All tests pass
+- [x] A QA checklist covering every story is in this ticket's comments, each item ticked with how it was checked
+- [x] No console errors on any screen; no text below 4.5:1 contrast; no target under 44px
+- [x] README documents `habit-web`, `python -m habit_tracker.web`, `--local` and `--port`, phone access, and the security model
+- [x] Final screenshots in `screenshots/`
+- [x] All tests pass
 
 ## Comments
 
@@ -167,3 +167,5 @@ A Standards and Spec review of `premium-web` against `web-app` found the followi
 - "Insights", `perfect_days` and `tracked_days` are app presentation terms, not domain terms, so they stay out of the glossary.
 
 **Checked.** `python -m pytest` is green. A browser smoke test ran against a temporary database on port 8891: check in and uncheck from Today and from the detail screen, record an Entry and Undo it, archive then Restore from the error toast, and open Insights and Habit detail. It showed no console errors besides the deliberate 400 for the refused record.
+
+- Closed: merged into `premium-web` at f8faf8d; code-review fixes merged at 8ed1ff9 (409 tests pass).

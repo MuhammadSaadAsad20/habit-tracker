@@ -11,8 +11,12 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 30-31; audit §1.10,
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests: per-Day done/due counts for a month match the daily reports; future Days have no counts; refusals keep the domain's rules with app wording
-- [ ] The heatmap, Day view banner and backfill work at 375×812, checked by hand with screenshots
-- [ ] All existing tests still pass
+- [x] Tests: per-Day done/due counts for a month match the daily reports; future Days have no counts; refusals keep the domain's rules with app wording
+- [x] The heatmap, Day view banner and backfill work at 375×812, checked by hand with screenshots
+- [x] All existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at 05abf7b; code-review fixes merged at 8ed1ff9 (409 tests pass).

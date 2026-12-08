@@ -26,11 +26,15 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 6-11, 19, 32, 33; Im
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The font, the sprite (built by the committed script), and licence files are in `static/`; a test checks that every file `index.html` references, including the font and sprite, is package data and is served with the right content type
-- [ ] Tokens and components exist and are documented at the top of their files, so later tickets reuse them rather than inventing their own
-- [ ] Dialogs: focus moves in and returns on close, only the top one closes on Escape, and the background is inert. Checked by hand
-- [ ] The router, tab bar, floating **+**, toast slot and skeletons work at 375×812 and 430×932, checked by hand with screenshots in `screenshots/`
-- [ ] No emoji left in the interface chrome (tabs, section icons, buttons)
-- [ ] All existing tests still pass
+- [x] The font, the sprite (built by the committed script), and licence files are in `static/`; a test checks that every file `index.html` references, including the font and sprite, is package data and is served with the right content type
+- [x] Tokens and components exist and are documented at the top of their files, so later tickets reuse them rather than inventing their own
+- [x] Dialogs: focus moves in and returns on close, only the top one closes on Escape, and the background is inert. Checked by hand
+- [x] The router, tab bar, floating **+**, toast slot and skeletons work at 375×812 and 430×932, checked by hand with screenshots in `screenshots/`
+- [x] No emoji left in the interface chrome (tabs, section icons, buttons)
+- [x] All existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at dcbd625; code-review fixes merged at 8ed1ff9 (409 tests pass).

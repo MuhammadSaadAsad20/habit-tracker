@@ -10,13 +10,17 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 7, 28, 29, 32; Imple
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests: a Habit named "Push/pull day" can be edited, archived, restored and deleted by id; unknown ids give 404
-- [ ] Tests: the report and the habits list carry `id`
-- [ ] Tests: no success message contains `#<digits>` or a `YYYY-MM-DD` date; past-Day messages use friendly dates
-- [ ] Tests: the preview answers 200 with `problem` for invalid input
-- [ ] Tests: "Read" gets a book icon, "Run" footprints, "Drink water" a droplet, for both new and CLI-made Habits; an existing database without the `icon` column upgrades; explicit picks are kept; reset to automatic works
-- [ ] Old tests that pinned name URLs or ISO-dated messages are updated, and listed in the ticket comments
-- [ ] The current app still works end to end in a browser, checked by hand
-- [ ] All existing tests still pass
+- [x] Tests: a Habit named "Push/pull day" can be edited, archived, restored and deleted by id; unknown ids give 404
+- [x] Tests: the report and the habits list carry `id`
+- [x] Tests: no success message contains `#<digits>` or a `YYYY-MM-DD` date; past-Day messages use friendly dates
+- [x] Tests: the preview answers 200 with `problem` for invalid input
+- [x] Tests: "Read" gets a book icon, "Run" footprints, "Drink water" a droplet, for both new and CLI-made Habits; an existing database without the `icon` column upgrades; explicit picks are kept; reset to automatic works
+- [x] Old tests that pinned name URLs or ISO-dated messages are updated, and listed in the ticket comments
+- [x] The current app still works end to end in a browser, checked by hand
+- [x] All existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at e6c8f3d; code-review fixes merged at 8ed1ff9 (409 tests pass).

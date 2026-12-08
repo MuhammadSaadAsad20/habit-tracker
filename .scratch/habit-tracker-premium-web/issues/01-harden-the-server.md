@@ -14,11 +14,15 @@ Spec: `.scratch/habit-tracker-premium-web/spec.md` (stories 1-5; Implementation 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tests: `GET /..%5capi.py`, `/css/..%5c..%5capi.py`, `/C:%5cWindows%5cwin.ini`, `/%2e%2e/...`, `//etc/passwd`, a NUL in the path → 404, and the content never leaks
-- [ ] Tests: a write with `text/plain`, with a foreign `Origin`, or with `Sec-Fetch-Site: cross-site` is refused (403) and changes nothing; a write with a foreign `Host` is refused; same-origin JSON writes still work
-- [ ] Tests: a 20 KB body gives 413; `Content-Length: abc` gives 400; a JSON body on `GET /` is ignored (200); `HEAD /` gives 200 with no body
-- [ ] Tests: every response has `X-Content-Type-Options`, `Referrer-Policy` and the CSP header
-- [ ] The current app still works in a browser (the JS sends `Content-Type: application/json`), checked by hand
-- [ ] All existing tests still pass
+- [x] Tests: `GET /..%5capi.py`, `/css/..%5c..%5capi.py`, `/C:%5cWindows%5cwin.ini`, `/%2e%2e/...`, `//etc/passwd`, a NUL in the path → 404, and the content never leaks
+- [x] Tests: a write with `text/plain`, with a foreign `Origin`, or with `Sec-Fetch-Site: cross-site` is refused (403) and changes nothing; a write with a foreign `Host` is refused; same-origin JSON writes still work
+- [x] Tests: a 20 KB body gives 413; `Content-Length: abc` gives 400; a JSON body on `GET /` is ignored (200); `HEAD /` gives 200 with no body
+- [x] Tests: every response has `X-Content-Type-Options`, `Referrer-Policy` and the CSP header
+- [x] The current app still works in a browser (the JS sends `Content-Type: application/json`), checked by hand
+- [x] All existing tests still pass
+
+## Comments
+
+- Closed: merged into `premium-web` at b8ddbdd; code-review fixes merged at 8ed1ff9 (409 tests pass).
