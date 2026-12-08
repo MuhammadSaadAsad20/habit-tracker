@@ -14,7 +14,9 @@
 
   function button(row) {
     return el("button", {type: "button", class: "entry-plus", "aria-label": `Record ${row.unit || "an Entry"} for ${row.name}`,
-      onclick: (event) => { event.stopPropagation(); record(row); }}, icon("plus", {size: "lg"}));
+      // A patched card carries its current row (js/today.js); read it at tap time.
+      onclick: (event) => { event.stopPropagation(); record(event.currentTarget.closest(".habit-card")?.row || row); }},
+    icon("plus", {size: "lg"}));
   }
 
   function record(row) {
@@ -26,6 +28,7 @@
       chips: left > 0 ? [{label: `${format(left)} to goal`, value: format(left)}] : [],
       submit: async (amount) => {
         const result = await App.api.post("/api/entries", {habit: row.name, amount, day: row.day});
+        if (App.today.seeHint) App.today.seeHint();
         await refresh(row, result.report);
         App.ui.toast(result.message, {action: {label: "Undo", run: () => undo(row, result.entry_id)}});
       },

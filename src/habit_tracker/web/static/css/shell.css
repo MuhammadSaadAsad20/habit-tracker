@@ -91,6 +91,29 @@
 .fab:active { transform: scale(0.93); }
 .fab[hidden] { display: none; }
 
+/* With the +, the tab bar and the + share one docked row at the bottom, so the + never floats over
+   a card's controls; the screen's bottom padding keeps the list's end above that row. */
+.has-fab {
+  --dock-width: min(100% - 2 * var(--space-4), 400px + var(--tab-bar-height) + var(--space-2));
+}
+
+.has-fab .tab-bar {
+  left: calc(50% - var(--dock-width) / 2);
+  width: calc(var(--dock-width) - var(--tab-bar-height) - var(--space-2));
+  max-width: none;
+  transform: none;
+}
+
+.has-fab .fab {
+  right: auto;
+  left: calc(50% + var(--dock-width) / 2 - var(--tab-bar-height));
+  bottom: calc(var(--space-3) + var(--safe-bottom));
+  width: var(--tab-bar-height);
+  height: var(--tab-bar-height);
+  border-radius: 50%;
+  --focus-radius: 50%;
+}
+
 /* A pushed screen's top row. */
 .back-bar {
   display: flex;
