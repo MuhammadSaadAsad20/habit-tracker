@@ -28,9 +28,10 @@
 /* The progress text on a measured card is a button to its Entries: 44px tall to tap, compact to see. */
 .habit-progress.is-tappable {
   position: relative;
-  min-height: 24px;
-  margin: -10px 0;
-  padding: 10px 0;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  margin: -12px 0;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text-2);
