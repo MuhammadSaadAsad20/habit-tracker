@@ -3,6 +3,8 @@
 import math
 from dataclasses import dataclass
 from datetime import date, time, timedelta
+from enum import StrEnum
+from typing import NamedTuple
 
 from habit_tracker.storage import ALL_WEEKDAYS, EntryRow, Habit, Settings, Storage
 
@@ -42,6 +44,35 @@ class DayEntries:
     habit_name: str
     unit: str | None
     rows: list[EntryRow]
+
+
+class Tally(NamedTuple):
+    """How many of the last few Days or Weeks counted were hit: Done, or a Weekly target met."""
+
+    hit: int
+    out_of: int
+
+
+class DayStatus(StrEnum):
+    """How a Day went, for the heatmaps; the values are what the web API sends.
+
+    For one Habit (`Tracker.day_status`): DONE, PARTIAL (some Entries, short of the Daily goal),
+    MISSED, OPEN (today, due and not Done yet), NOT_DUE, ARCHIVED, BEFORE (it was created
+    later) or FUTURE. For a whole Day across Habits (the Insights month): FULL (every due Habit
+    Done), PARTIAL (some), NONE, NOTHING_DUE or FUTURE.
+    """
+
+    DONE = "done"
+    PARTIAL = "partial"
+    MISSED = "missed"
+    OPEN = "open"
+    NOT_DUE = "not_due"
+    ARCHIVED = "archived"
+    BEFORE = "before"
+    FUTURE = "future"
+    FULL = "full"
+    NONE = "none"
+    NOTHING_DUE = "nothing_due"
 
 
 @dataclass(frozen=True)
@@ -338,6 +369,18 @@ class Tracker:
             day += timedelta(days=1)
         return False
 
+    def _week_met(
+        self, habit_id: int, monday: date, last_day: date, target: int, under_way: bool
+    ) -> bool | None:
+        """How a Weekly target's Week went, through `last_day`: True if the target was met,
+        False if it fell short, and None if it isn't judged, being still `under_way` or partly
+        Archived or before the Habit was created. A Week not judged neither extends nor breaks a Streak."""
+        if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
+            return True
+        if under_way or self._week_is_partial(habit_id, monday, last_day):
+            return None
+        return False
+
     def _weekly_streak(self, habit_id: int, day: date) -> int:
         """Consecutive Weeks that met the Weekly target, walking back from the given Day's Week.
 
@@ -350,12 +393,10 @@ class Tracker:
             target = self._storage.settings_on(habit_id, last_day).weekly_target
             if target is None:
                 break  # A switch from Weekdays: the Streak counts from the switch on.
-            if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
-                streak += 1
-            elif last_day == day or self._week_is_partial(habit_id, monday, last_day):
-                pass
-            else:
+            met = self._week_met(habit_id, monday, last_day, target, under_way=last_day == day)
+            if met is False:
                 break
+            streak += bool(met)
             monday -= timedelta(weeks=1)
             last_day = monday + timedelta(days=6)
         return streak
@@ -403,10 +444,8 @@ class Tracker:
                 run, weekly = 0, settings.is_weekly
             if weekly and (day.weekday() == 6 or day == today):  # A Week's end, or this Week so far.
                 monday = day - timedelta(days=day.weekday())
-                if self._done_in_week(habit_id, day, week_of=monday) >= settings.weekly_target:
-                    run += 1
-                elif day != today and not self._week_is_partial(habit_id, monday, day):
-                    run = 0
+                met = self._week_met(habit_id, monday, day, settings.weekly_target, under_way=day == today)
+                run = 0 if met is False else run + bool(met)
             elif not weekly and self._is_due(habit_id, day):
                 if self._is_done(habit_id, day):
                     run += 1
@@ -416,8 +455,8 @@ class Tracker:
             day += timedelta(days=1)
         return max(best, self.current_streak(name, today))
 
-    def recent_done(self, name: str, today: date, due_days: int = 30) -> tuple[int, int]:
-        """How many of the Habit's last `due_days` due Days were Done: (done, due).
+    def recent_done(self, name: str, today: date, due_days: int = 30) -> Tally:
+        """How many of the Habit's last `due_days` due Days were Done, out of how many were due.
 
         Days it wasn't due (Archived ones too) don't count. Today is still under way, so it
         counts only once Done; a young Habit counts the due Days it has had."""
@@ -432,10 +471,10 @@ class Tracker:
                     due += 1
                     done += finished
             day -= timedelta(days=1)
-        return done, due
+        return Tally(done, due)
 
-    def recent_weeks_met(self, name: str, today: date, weeks: int = 4) -> tuple[int, int]:
-        """How many of a Weekly target's last `weeks` Weeks met the target: (met, counted).
+    def recent_weeks_met(self, name: str, today: date, weeks: int = 4) -> Tally:
+        """How many of a Weekly target's last `weeks` Weeks judged met the target, out of how many.
 
         Judged as the Streak judges them: this Week is still under way, so it counts only once met;
         a short Week that was partly Archived or before the Habit was created is left out; and only
@@ -447,44 +486,41 @@ class Tracker:
         while counted < weeks and (settings := self._storage.settings_on(habit_id, last_day)) is not None:
             if settings.weekly_target is None:
                 break
-            if self._done_in_week(habit_id, last_day, week_of=monday) >= settings.weekly_target:
-                met += 1
-                counted += 1
-            elif last_day != today and not self._week_is_partial(habit_id, monday, last_day):
+            week = self._week_met(habit_id, monday, last_day, settings.weekly_target, under_way=last_day == today)
+            if week is not None:
+                met += week
                 counted += 1
             monday -= timedelta(weeks=1)
             last_day = monday + timedelta(days=6)
-        return met, counted
+        return Tally(met, counted)
 
-    def day_status(self, name: str, day: date, today: date) -> str:
-        """How a Day went for the Habit, for a heatmap: "done", "partial" (some Entries, short of
-        the Daily goal), "missed", "open" (today, due and not Done yet), "not_due", "archived",
-        "before" (it was created later) or "future".
+    def day_status(self, name: str, day: date, today: date) -> DayStatus:
+        """How a Day went for the Habit, for a heatmap (see DayStatus).
 
-        A Weekly target's undone Day is "missed" only in a finished Week that fell short of the
+        A Weekly target's undone Day is MISSED only in a finished Week that fell short of the
         target; on its own it was no miss."""
         habit_id, _ = self._habit(name)
         if day > today:
-            return "future"
+            return DayStatus.FUTURE
         settings = self._storage.settings_on(habit_id, day)
         if settings is None:
-            return "before"
+            return DayStatus.BEFORE
         if self._storage.was_archived_on(habit_id, day):
-            return "archived"
+            return DayStatus.ARCHIVED
         if self._is_done(habit_id, day):
-            return "done"
+            return DayStatus.DONE
         if self._storage.entries_total(habit_id, day) > 0:
-            return "partial"
+            return DayStatus.PARTIAL
         if not self._is_due(habit_id, day):
-            return "not_due"
+            return DayStatus.NOT_DUE
         if day == today:
-            return "open"
+            return DayStatus.OPEN
         if settings.is_weekly:
             sunday = day + timedelta(days=6 - day.weekday())
             week_over = sunday < today
             if not week_over or self._done_in_week(habit_id, sunday, week_of=day) >= settings.weekly_target:
-                return "not_due"
-        return "missed"
+                return DayStatus.NOT_DUE
+        return DayStatus.MISSED
 
     def daily_report(self, day: date, today: date) -> DailyReport:
         _check_not_future(day, today)
