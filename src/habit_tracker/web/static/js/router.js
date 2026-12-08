@@ -98,7 +98,7 @@
     });
     document.querySelector(".fab").hidden = !screen.fab;
     document.body.classList.toggle("has-fab", Boolean(screen.fab));
-    document.title = screen.title ? `${screen.title} · Habits` : "Habits";
+    document.title = !screen.title || screen.title === "Habits" ? "Habits" : `${screen.title} · Habits`;
     if (switching) window.scrollTo(0, 0);
     if (!screen.panel.childElementCount) screen.panel.replaceChildren(App.ui.skeleton(screen.skeleton));
     loadedOn = today();
