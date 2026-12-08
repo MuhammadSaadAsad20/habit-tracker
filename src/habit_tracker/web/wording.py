@@ -16,6 +16,8 @@ import re
 from collections.abc import Callable
 from datetime import date, timedelta
 
+from habit_tracker.domain import DAILY_GOAL_MUST_BE_POSITIVE, PICK_A_WEEKDAY, WEEKLY_TARGET_RANGE
+
 _ISO_DAY = r"(?P<day>\d{4}-\d{2}-\d{2})"
 
 _REWORDINGS = (
@@ -39,6 +41,18 @@ _DATED = (
 
 _ANY_ISO_DAY = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 
+# Refusals of the Add / Edit form, by the field they are about (the names the form sends).
+_FIELDS = (
+    (re.compile(r"^A Habit's name can't be blank\.$"), "name"),
+    (re.compile(r"^A Habit named .+ already exists\.$"), "name"),
+    (re.compile(rf"^{re.escape(PICK_A_WEEKDAY)}$"), "weekdays"),
+    (re.compile(rf"^{re.escape(WEEKLY_TARGET_RANGE)}$"), "weekly_target"),
+    (re.compile(rf"^{re.escape(DAILY_GOAL_MUST_BE_POSITIVE)}$"), "daily_goal"),
+    (re.compile(r"^A Daily goal needs a Unit"), "unit"),
+    (re.compile(r"^Pick a Schedule"), "schedule"),
+    (re.compile(r"^Pick (a colour from the colour|an icon from the icon) picker\.$|^Pick one emoji\.$"), "look"),
+)
+
 
 def for_the_app(message: str, today: date | None = None) -> str:
     """The message in app wording: commands replaced, dates friendly."""
@@ -50,6 +64,11 @@ def for_the_app(message: str, today: date | None = None) -> str:
             when = friendly_day(date.fromisoformat(found["day"]), today)
             return wording.format(name=found["name"], when=when)
     return _ANY_ISO_DAY.sub(_friendly_match(today), message)
+
+
+def field_of(message: str) -> str | None:
+    """The Add / Edit form field a refusal is about, so the form can show it there; None for others."""
+    return next((field for pattern, field in _FIELDS if pattern.search(message)), None)
 
 
 def entry_recorded(amount: float, unit: str, habit_name: str, day: date, today: date) -> str:
