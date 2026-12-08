@@ -26,7 +26,7 @@ HEATMAP_WEEKS = 12
 
 STATUS_WORDS = {
     "done": "Done",
-    "partial": "Some, short of the goal",
+    "partial": "Partly done",
     "missed": "Missed",
     "open": "Not done yet",
     "not_due": "Not due",

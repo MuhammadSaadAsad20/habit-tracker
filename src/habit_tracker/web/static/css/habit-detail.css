@@ -1,18 +1,315 @@
-/* Habit detail (js/habit-detail.js): the pushed screen's header and Manage section.
-   Ticket 05 adds stats, the 12-week heatmap and the Entries list. */
+/* Habit detail (js/habit-detail.js): a pushed screen in the Habit's own gem.
+   .detail-head (icon, name, Schedule) · .detail-stats (completion ring, Streaks) · .detail-heatmap
+   (12 Weeks of .heat-cell, status by shape as well as colour) · .detail-day (the picked Day, its
+   progress, action and Entries) · .detail-manage (Edit, Archive/Restore, Delete). */
 
+/* Header: the gem's light falls on the screen from behind the icon. */
 .detail-head {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-4) var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-6);
   text-align: center;
+  isolation: isolate;
 }
 
-.detail-head .glyph { margin-bottom: var(--space-2); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 30%, transparent), var(--glow); }
-.detail-name { overflow-wrap: anywhere; }
+.detail-head::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -64px;
+  left: 50%;
+  width: 320px;
+  height: 240px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--gem) 22%, transparent), transparent);
+  pointer-events: none;
+}
 
+.detail-head .glyph {
+  margin-bottom: var(--space-2);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 34%, transparent), inset 0 1px 0 var(--highlight), var(--glow);
+}
+
+.detail-name { max-width: 100%; overflow-wrap: anywhere; }
+
+.detail-schedule {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+
+.detail-schedule .icon { color: var(--gem); }
+
+.detail-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  margin-top: var(--space-1);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+/* Stats: the completion ring beside the two Streaks. */
+.detail-stats {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+
+.detail-rate { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
+.detail-rate .ring { filter: drop-shadow(0 0 14px color-mix(in oklab, var(--gem) 22%, transparent)); }
+.detail-rate-number { font-size: var(--text-xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-display); line-height: 1; }
+.detail-rate-number small { margin-left: 1px; font-size: var(--text-sm); color: var(--text-2); }
+.detail-rate-text { font-size: var(--text-xs); color: var(--text-2); text-align: center; }
+
+.detail-streaks { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
+.detail-streak { min-width: 0; }
+.detail-streak + .detail-streak { padding-top: var(--space-4); border-top: 1px solid var(--stroke); }
+
+.detail-streak-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.detail-streak.is-current .icon { color: var(--warning); }
+.detail-streak.is-best .icon { color: var(--gem); }
+
+.detail-streak-value { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-1) 0 0; }
+.detail-streak-value .num { font-size: var(--text-xl); font-weight: var(--weight-bold); letter-spacing: var(--tracking-display); line-height: 1.1; }
+.detail-streak-unit { font-size: var(--text-sm); color: var(--text-2); }
+
+/* A card's own small header. */
+.detail-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.detail-card-title { font-size: var(--text-md); }
+.detail-card-hint { font-size: var(--text-xs); color: var(--text-3); }
+
+/* Heatmap: 12 Week columns of 7 Days. Each square's shape says its status:
+   done a filled gem · partial half filled · missed an empty outline · open (today) a dashed gem outline
+   not due a small dot · archived a slash · before/future nothing to see. */
+.detail-heatmap { margin-top: var(--space-3); padding: var(--space-5) var(--space-4) var(--space-4); }
+
+.heat-frame {
+  --cell-gap: 4px;
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+}
+
+.heat-months {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--cell-gap);
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.heat-weekdays {
+  grid-column: 1;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: var(--cell-gap);
+  font-size: 10px;
+  color: var(--text-3);
+}
+
+.heat-weekdays span { display: grid; place-items: center; }
+
+.heat-grid {
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-template-rows: repeat(7, auto);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: var(--cell-gap);
+}
+
+.heat-cell {
+  --focus-radius: 7px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* A 44px tap area around each small square, without moving the layout. */
+.heat-grid .heat-cell::before { content: ""; position: absolute; inset: -4px; }
+.heat-grid .heat-cell[aria-disabled="true"] { cursor: default; }
+.heat-grid .heat-cell:not([aria-disabled="true"]):active { transform: scale(0.88); }
+
+.heat-mark {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  transition: box-shadow var(--dur) var(--ease-out), background var(--dur) var(--ease-out);
+}
+
+.heat-cell.is-done .heat-mark {
+  background: linear-gradient(160deg, color-mix(in oklab, var(--gem) 78%, white), var(--gem));
+  box-shadow: 0 0 10px -2px color-mix(in oklab, var(--gem) 70%, transparent);
+}
+
+.heat-cell.is-partial .heat-mark {
+  background: linear-gradient(0deg, color-mix(in oklab, var(--gem) 70%, transparent) 50%, transparent 50%);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--gem) 70%, transparent);
+}
+
+.heat-cell.is-missed .heat-mark { box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.2); }
+
+.heat-cell.is-open .heat-mark {
+  outline: 1.5px dashed color-mix(in oklab, var(--gem) 80%, transparent);
+  outline-offset: -1.5px;
+}
+
+.heat-cell.is-not-due .heat-mark {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.heat-cell.is-archived .heat-mark {
+  background: linear-gradient(135deg, transparent 44%, var(--warning) 44%, var(--warning) 56%, transparent 56%);
+  opacity: 0.75;
+}
+
+.heat-cell.is-before .heat-mark,
+.heat-cell.is-future .heat-mark { background: rgba(255, 255, 255, 0.025); }
+
+/* Today wears a fine ring; the picked Day a bright one. */
+.heat-grid .heat-cell.is-today::after,
+.heat-grid .heat-cell[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--text-3);
+  pointer-events: none;
+}
+
+.heat-grid .heat-cell[aria-pressed="true"]::after { box-shadow: 0 0 0 2px var(--text); }
+
+.heat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--stroke);
+  list-style: none;
+  font-size: var(--text-xs);
+  color: var(--text-2);
+}
+
+.heat-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
+.heat-legend .heat-cell { width: 14px; }
+
+/* The picked Day. */
+.detail-day { margin-top: var(--space-7); }
+
+.detail-day-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-2)) var(--space-2) var(--space-1);
+}
+
+.detail-day-title { flex: 1; min-width: 0; font-size: var(--text-lg); letter-spacing: -0.01em; }
+.detail-day-nav { display: flex; }
+
+.detail-day-card { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); }
+
+/* Ring and words on one line, the action full width under them (room for any Unit's name). */
+.detail-day-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.detail-day-text { flex: 1; min-width: 0; }
+.detail-day-status { font-size: var(--text-md); font-weight: var(--weight-bold); }
+.detail-day-progress { margin-top: 2px; font-size: var(--text-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.detail-day-row .ring-centre svg.detail-day-check { width: 24px; height: 24px; transform: none; color: var(--gem); stroke-width: 2.5; }
+.detail-day-action { flex: 1 0 100%; min-height: 48px; }
+
+.detail-day-closed-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.detail-entries { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--stroke); }
+.detail-entries-title { font-size: var(--text-xs); font-weight: var(--weight-medium); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--text-3); }
+.detail-entries-empty { padding-top: var(--space-4); border-top: 1px solid var(--stroke); font-size: var(--text-sm); color: var(--text-3); }
+
+/* Manage: three rows, Delete in Ruby. */
 .detail-manage { display: flex; flex-direction: column; padding: var(--space-1); }
-.detail-manage-item { justify-content: flex-start; min-height: 52px; padding: 0 var(--space-4); border-radius: var(--radius-sm); color: var(--text); }
-.detail-manage-item.button-danger-quiet { background: transparent; color: var(--danger); }
+
+.detail-manage-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  transition: background var(--dur) var(--ease-out);
+}
+
+.detail-manage-item + .detail-manage-item { box-shadow: 0 -1px 0 var(--stroke); }
+.detail-manage-item:hover { background: var(--glass-hover); }
+.detail-manage-item:active { background: var(--glass-press); }
+
+.detail-manage-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xs);
+  color: var(--text-2);
+  background: var(--glass-strong);
+}
+
+.detail-manage-label { flex: 1; font-weight: var(--weight-medium); }
+.detail-manage-chevron { color: var(--text-3); }
+.detail-manage-item.is-danger { color: var(--danger); }
+.detail-manage-item.is-danger .detail-manage-icon { color: var(--danger); background: var(--danger-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  .heat-cell, .heat-mark, .detail-manage-item { transition: none; }
+}

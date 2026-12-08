@@ -41,7 +41,7 @@
     const deleteCard = actionCard({
       icon: "trash", tone: "danger", title: "Delete for good",
       text: "Removes it and all its history. You'll be asked to type its name first.",
-      label: "Delete…", run: () => confirmDelete(habit, () => editSheet && editSheet.close()),
+      label: "Delete…", run: () => confirmDelete(habit, () => editSheet && editSheet.close(), {archived}),
     });
 
     editSheet = App.habits.openSheet({
@@ -117,15 +117,20 @@
   }
 
   // The delete confirmation: the whole screen, so the warning has it to itself.
-  function confirmDelete(habit, closeEditor = () => {}) {
+  // "Archive instead" is the main button (for an Archived Habit, "Keep it"); `onDeleted` runs after a
+  // delete in place of reloading the screen (the detail screen leaves for Habits).
+  function confirmDelete(habit, closeEditor = () => {}, {archived = false, onDeleted = null} = {}) {
     const matches = () => input.value.trim().toLowerCase() === habit.name.toLowerCase();
     const input = el("input", {class: "field-input delete-input", id: "delete-name", type: "text",
       autocomplete: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "done",
       placeholder: habit.name});
     const formId = `delete-form-${Date.now()}`;
-    const go = el("button", {type: "submit", form: formId, class: "button button-danger delete-go", disabled: true},
+    const go = el("button", {type: "submit", form: formId, class: "button button-danger-quiet delete-go", disabled: true},
       "Delete forever");
-    const keep = el("button", {type: "button", class: "button button-secondary delete-keep"}, "Keep it");
+    const keep = archived
+      ? el("button", {type: "button", class: "button button-secondary delete-keep"}, "Keep it")
+      : el("button", {type: "button", class: "button button-primary delete-keep", style: App.ui.gemStyle(habit.colour)},
+        App.ui.icon("archive"), el("span", {}, "Archive instead"));
     const errorBox = el("p", {class: "sheet-error field-error", role: "alert", hidden: true});
     input.addEventListener("input", () => {
       go.disabled = !matches();
@@ -154,7 +159,8 @@
         sheet.close();
         closeEditor();
         App.ui.toast(reply.message);
-        App.reload();
+        if (onDeleted) onDeleted();
+        else App.reload();
       } catch (err) {
         errorBox.textContent = err.message;
         errorBox.hidden = false;
@@ -162,9 +168,18 @@
       }
     });
 
-    const sheet = App.ui.dialog({title: "Delete habit", content: form, footer: [keep, go], variant: "full",
+    const sheet = App.ui.dialog({title: "Delete habit", content: form, footer: [go, keep], variant: "full",
       className: "delete-sheet", focus: input});
-    keep.addEventListener("click", () => sheet.close());
+    keep.addEventListener("click", async () => {
+      sheet.close();
+      if (archived) return;
+      closeEditor();
+      try {
+        await archive(habit);
+      } catch (err) {
+        App.ui.error(err);
+      }
+    });
     return sheet;
   }
 
