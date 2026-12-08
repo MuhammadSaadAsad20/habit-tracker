@@ -6,6 +6,8 @@
 //   App.today.cards(rows)    a list of cards
 //   App.today.actions(row)   the ⋯ menu items for a card (Log entry, View entries, Edit, Archive, Delete)
 //   App.today.allDone(report)  the bloom, when the server's report says every due Habit is Done
+//   App.today.draw(report)   the hero and cards for a report (Insights' Day view draws a past Day with it)
+//   App.today.patch(from, to), App.today.keepFocus(panel, redraw)   the keyed in-place redraw
 //
 // A card is keyed by its Habit's id (data-key) and carries its report row as `node.row`; every
 // handler reads the row from its card at the time of the tap, so a redraw can patch cards in place.
@@ -59,14 +61,16 @@
       ];
     }
     const parts = [hero(report)];
+    const past = report.is_today === false;  // Insights' Day view draws a past Day with these cards
     if (report.due.length) {
-      parts.push(hint());
+      if (!past) parts.push(hint());
       parts.push(cards(report.due));
     } else {
-      parts.push(el("p", {class: "all-not-due muted", "data-key": "free"}, "Nothing is due today. Enjoy the free day."));
+      parts.push(el("p", {class: "all-not-due muted", "data-key": "free"},
+        past ? "Nothing was due that Day." : "Nothing is due today. Enjoy the free day."));
     }
     if (report.not_due.length) {
-      parts.push(el("h2", {class: "section-title", "data-key": "not-due-title"}, "Not due today"));
+      parts.push(el("h2", {class: "section-title", "data-key": "not-due-title"}, past ? "Not due that Day" : "Not due today"));
       parts.push(cards(report.not_due, true));
     }
     return parts;
@@ -103,6 +107,7 @@
     if (report.empty) return "A clean slate.";
     if (!report.due_count) return "A free day.";
     const left = report.due_count - report.done_count;
+    if (report.is_today === false) return left ? `${left} not done. Tap to fill in what you missed.` : "Everything done that Day.";
     if (!left) return "Everything done. Well kept.";
     if (!report.done_count) return `${left} to go today.`;
     return `${left} to go. Keep going.`;
@@ -340,6 +345,7 @@
     el("span", {}, row.progress));
   }
 
-  App.today = {card, cards, actions, allDone, seeHint};
+  // Insights' Day view draws a past Day's report with draw() and patches it in place with patch().
+  App.today = {card, cards, actions, allDone, seeHint, draw, patch, keepFocus};
   App.registerScreen("today", {tab: "today", fab: true, skeleton: "today", title: "Today", load});
 })();
