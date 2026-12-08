@@ -79,6 +79,35 @@ def test_the_manifest_lets_a_phone_add_the_app_to_its_home_screen(web):
         assert response.headers["content-type"] == icon["type"]
 
 
+DARK = "#0B0B10"
+
+
+def _png_size(body: bytes) -> tuple[int, int]:
+    assert body[:8] == b"\x89PNG\r\n\x1a\n"
+    return int.from_bytes(body[16:20], "big"), int.from_bytes(body[20:24], "big")
+
+
+def test_a_home_screen_install_is_dark_from_launch(web):
+    html = web.get("/").text
+    manifest = json.loads(web.get("/manifest.webmanifest").body)
+
+    assert (manifest["background_color"], manifest["theme_color"]) == (DARK, DARK)
+    assert f'<meta name="theme-color" content="{DARK}">' in html
+    assert '<meta name="color-scheme" content="dark">' in html
+    assert '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">' in html
+    assert f"--bg: {DARK};" in web.get("/css/tokens.css").text  # The page and the launch screen match.
+
+
+def test_each_png_icon_is_the_size_it_claims(web):
+    manifest = json.loads(web.get("/manifest.webmanifest").body)
+    claimed = {icon["src"]: icon["sizes"] for icon in manifest["icons"] if icon["type"] == "image/png"}
+    claimed["/icons/icon-180.png"] = "180x180"  # The apple-touch-icon.
+
+    for src, sizes in claimed.items():
+        width, height = _png_size(web.get(src).body)
+        assert f"{width}x{height}" == sizes, src
+
+
 def test_the_page_has_the_phone_meta_tags(web):
     html = web.get("/").text
 
