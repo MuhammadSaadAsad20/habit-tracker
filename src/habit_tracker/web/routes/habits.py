@@ -97,13 +97,15 @@ def edit_habit(request: Request, context: Context):
     with context.open() as session:
         habit_id, old_name = session.habit_at(request.params["habit_id"])
         look = edited_look(session.storage.chosen_look(habit_id), body)
+        settings_before = session.storage.settings_on(habit_id, today)
         message = session.tracker.edit(
             old_name, today, weekdays=weekdays, weekly_target=target,
             unit=unit, daily_goal=goal, rename=rename,
         )
         name = session.storage.habit_by_id(habit_id).name
-        if restyle(session.storage, habit_id, look) and message.startswith("Nothing to change"):
-            message = f"Updated {name}"
+        domain_changed = name != old_name or session.storage.settings_on(habit_id, today) != settings_before
+        if restyle(session.storage, habit_id, look) and not domain_changed:
+            message = f"Updated {name}"  # Only the looks changed: the domain said there was nothing to change.
         return {"message": for_the_app(message, today), "habit": _row_named(session, name, today)}
 
 

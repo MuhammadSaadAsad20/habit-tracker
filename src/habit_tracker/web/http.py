@@ -65,7 +65,7 @@ class Request:
 
     @property
     def is_write(self) -> bool:
-        return self.method not in ("GET", "HEAD")
+        return self.method != "GET"  # The app answers HEAD as GET before this is asked.
 
 
 @dataclass
