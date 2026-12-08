@@ -354,6 +354,92 @@ class Tracker:
             day -= timedelta(days=1)
         return streak
 
+    def current_streak(self, name: str, today: date) -> int:
+        """The Habit's Streak as the Daily Report gives it today: in Weeks for a Weekly target, else in Days."""
+        habit_id, _ = self._habit(name)
+        settings = self._storage.settings_on(habit_id, today)
+        if settings is None:
+            return 0
+        if settings.is_weekly:
+            return self._weekly_streak(habit_id, today)
+        return self._weekdays_streak(habit_id, today)
+
+    def best_streak(self, name: str, today: date) -> int:
+        """The longest Streak the Habit has had, up to today, by the same rules as the current one.
+
+        Walks forward from the Day it was created; a switch between Weekdays and a Weekly target
+        starts a new run, as it does for the current Streak."""
+        habit_id, _ = self._habit(name)
+        best = run = 0
+        weekly = None
+        day = self._storage.created_on(habit_id)
+        while day <= today:
+            settings = self._storage.settings_on(habit_id, day)
+            if settings.is_weekly != weekly:
+                run, weekly = 0, settings.is_weekly
+            if weekly and (day.weekday() == 6 or day == today):  # A Week's end, or this Week so far.
+                monday = day - timedelta(days=day.weekday())
+                if self._done_in_week(habit_id, day, week_of=monday) >= settings.weekly_target:
+                    run += 1
+                elif day != today and not self._week_is_partial(habit_id, monday, day):
+                    run = 0
+            elif not weekly and self._is_due(habit_id, day):
+                if self._is_done(habit_id, day):
+                    run += 1
+                elif day != today:
+                    run = 0
+            best = max(best, run)
+            day += timedelta(days=1)
+        return max(best, self.current_streak(name, today))
+
+    def recent_completion(self, name: str, today: date, due_days: int = 30) -> tuple[int, int]:
+        """How many of the Habit's last `due_days` due Days were Done: (done, due).
+
+        Days it wasn't due (Archived ones too) don't count. Today is still under way, so it
+        counts only once Done; a young Habit counts the due Days it has had."""
+        habit_id, _ = self._habit(name)
+        created = self._storage.created_on(habit_id)
+        done = due = 0
+        day = today
+        while day >= created and due < due_days:
+            if self._is_due(habit_id, day):
+                finished = self._is_done(habit_id, day)
+                if finished or day != today:
+                    due += 1
+                    done += finished
+            day -= timedelta(days=1)
+        return done, due
+
+    def day_status(self, name: str, day: date, today: date) -> str:
+        """How a Day went for the Habit, for a heatmap: "done", "partial" (some Entries, short of
+        the Daily goal), "missed", "open" (today, due and not Done yet), "not_due", "archived",
+        "before" (it was created later) or "future".
+
+        A Weekly target's undone Day is "missed" only in a finished Week that fell short of the
+        target; on its own it was no miss."""
+        habit_id, _ = self._habit(name)
+        if day > today:
+            return "future"
+        settings = self._storage.settings_on(habit_id, day)
+        if settings is None:
+            return "before"
+        if self._storage.was_archived_on(habit_id, day):
+            return "archived"
+        if self._is_done(habit_id, day):
+            return "done"
+        if self._storage.entries_total(habit_id, day) > 0:
+            return "partial"
+        if not self._is_due(habit_id, day):
+            return "not_due"
+        if day == today:
+            return "open"
+        if settings.is_weekly:
+            sunday = day + timedelta(days=6 - day.weekday())
+            week_over = sunday < today
+            if not week_over or self._done_in_week(habit_id, sunday, week_of=day) >= settings.weekly_target:
+                return "not_due"
+        return "missed"
+
     def daily_report(self, day: date, today: date) -> DailyReport:
         _check_not_future(day, today)
         report = DailyReport(day, due=[], not_due=[])
