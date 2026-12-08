@@ -87,7 +87,8 @@ class Session:
 
     def habit_at(self, habit_id: str) -> Habit:
         """The Habit a URL's `<habit_id>` names; NotFound (a 404) when there is none."""
-        habit = self.storage.habit_by_id(int(habit_id)) if habit_id.isdigit() else None
+        number = parse_id(habit_id)
+        habit = self.storage.habit_by_id(number) if number is not None else None
         if habit is None:
             raise NotFound("No such Habit.")
         return habit
@@ -115,6 +116,24 @@ class Context:
         """Open the database for one request, closing it again afterwards."""
         with closing(Storage(self.db_path)) as storage:
             yield Session(storage, Tracker(storage))
+
+
+MAX_ID = 2**63 - 1
+"""SQLite's largest integer: a bigger id can't name anything stored."""
+
+
+def parse_id(text) -> int | None:
+    """The id a URL segment or body field names, or None when it can't name a stored row:
+    only ASCII digits (not "١" or "１"), only up to MAX_ID. A JSON int is taken as is."""
+    if isinstance(text, bool):
+        return None
+    if isinstance(text, int):
+        number = text
+    elif isinstance(text, str) and re.fullmatch(r"[0-9]+", text):
+        number = int(text)
+    else:
+        return None
+    return number if 0 < number <= MAX_ID else None
 
 
 def parse_day(text) -> date:

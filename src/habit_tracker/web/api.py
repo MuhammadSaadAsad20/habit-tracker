@@ -129,7 +129,7 @@ def _refuse_cross_site(request: Request, environ) -> None:
 
 
 def _read_body(environ):
-    """The JSON body of an API write, as a Python value; at most MAX_BODY bytes are ever read."""
+    """The JSON object an API write sends (empty without a body); at most MAX_BODY bytes are ever read."""
     length_text = (environ.get("CONTENT_LENGTH") or "0").strip()
     if not length_text.isdecimal():
         raise Refused(400, "The request's Content-Length isn't a number.")
@@ -138,9 +138,12 @@ def _read_body(environ):
         raise Refused(413, "That request is too large.")
     raw = environ["wsgi.input"].read(length) if length else b""
     try:
-        return json.loads(raw) if raw else {}
+        body = json.loads(raw) if raw else {}
     except ValueError:
         raise HabitError("The request body isn't valid JSON.") from None
+    if not isinstance(body, dict):  # Every write takes named fields, so handlers can rely on a dict.
+        raise Refused(400, "The request body must be a JSON object.")
+    return body
 
 
 def _dispatch(request: Request, context: Context) -> Reply:
