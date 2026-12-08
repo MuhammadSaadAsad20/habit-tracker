@@ -21,7 +21,7 @@ from pathlib import Path
 from habit_tracker.domain import ArchivedHabitError, HabitError
 from habit_tracker.web.http import Context, NotFound, Refused, Reply, Request
 from habit_tracker.web.routes import ROUTE_TABLES
-from habit_tracker.web.wording import for_the_app
+from habit_tracker.web.wording import field_of, for_the_app
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -101,6 +101,9 @@ def _api(request: Request, context: Context, environ, hosts) -> tuple[int, list[
         reply = Reply(refused.status, {"error": str(refused)})
     except HabitError as error:
         reply = Reply(400, {"error": for_the_app(str(error))})
+        field = field_of(reply.payload["error"])
+        if field:  # The Add / Edit dialog shows it under that field.
+            reply.payload["field"] = field
         if isinstance(error, ArchivedHabitError):  # The app's error toast offers Restore.
             reply.payload["archived_habit"] = error.habit_name
     except NotFound as missing:

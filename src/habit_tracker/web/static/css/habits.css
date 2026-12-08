@@ -1,176 +1,105 @@
-/* Habits (js/habits.js): the list of Habits and the Add/Edit form inside its full-screen dialog.
-   Ticket 06 redesigns both; this file puts them on the Dark luxe tokens. */
+/* Habits (js/habits.js): the manage list. Active and Archived Habits in glass panels of rows, each a
+   link to Habit detail with a ⋯ menu beside it; Archived rows add a Restore pill under the text. */
 
-.habits-note { margin: var(--space-2) var(--space-1); }
+.habits-head { align-items: flex-end; }
+.habits-head-text { flex: 1; min-width: 0; }
+.habits-summary { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.habits-note { margin: calc(-1 * var(--space-1)) var(--space-1) var(--space-3); font-size: 13px; color: var(--text-3); }
+.habits-head + .section-title { margin-top: 0; }
 
-/* The list: one glass panel of rows with hairlines between, like a settings list. */
-.habit-rows { margin: 0; padding: var(--space-1) 0; list-style: none; }
-.habit-rows > li { position: relative; }
-.habit-rows > li + li::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--stroke); }
-
-/* Add/Edit form */
-.habit-form { display: flex; flex-direction: column; gap: var(--space-6); padding-bottom: var(--space-4); }
-
-.habit-preview {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-md);
-  background: radial-gradient(70% 140% at 0% 50%, color-mix(in oklab, var(--gem) 18%, transparent), transparent 70%), var(--glass);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 30%, transparent);
-}
-
-.habit-preview > div:last-child { min-width: 0; }
-
-.preview-emoji {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  color: var(--gem);
-  background: color-mix(in oklab, var(--gem) 14%, var(--bg-raised));
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gem) 26%, transparent);
-  font-size: 26px;
-}
-
-.preview-name { font-size: var(--text-lg); font-weight: var(--weight-bold); letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.preview-note { margin-top: 2px; font-size: var(--text-sm); color: var(--text-2); }
-
-.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.goal-box { position: relative; }
-.goal-unit { position: absolute; right: var(--space-4); top: 50%; transform: translateY(-50%); color: var(--text-3); font-size: var(--text-sm); pointer-events: none; }
-
-/* Emoji picker (until ticket 06's icon picker) */
-.emoji-suggested { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.emoji-hint { font-size: 13px; color: var(--text-3); }
-.emoji-groups { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; }
-.emoji-groups::-webkit-scrollbar { display: none; }
-
-.emoji-group {
-  flex-shrink: 0;
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-full);
-  color: var(--text-2);
-  background: transparent;
-  font-size: 13px;
-  font-weight: var(--weight-medium);
-}
-
-.emoji-group[aria-selected="true"] { color: var(--text); background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--stroke); }
-.emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-2); }
-
-.emoji-option {
-  display: inline-grid;
-  place-items: center;
-  min-width: var(--tap);
-  height: var(--tap);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--glass);
-  font-size: 22px;
-  transition: background var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
-}
-
-.emoji-option:hover { background: var(--glass-hover); }
-.emoji-option.is-picked { background: color-mix(in oklab, var(--gem) 18%, transparent); box-shadow: inset 0 0 0 2px var(--gem); }
-.emoji-auto { display: inline-flex; gap: var(--space-1); padding: 0 var(--space-3); color: var(--accent); }
-.emoji-auto-label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text-2); }
-
-/* Gem swatches */
-.swatches { display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; gap: var(--space-3) var(--space-2); }
-
-.swatch {
-  --focus-radius: var(--radius-full);
-  position: relative;
-  width: var(--tap);
-  height: var(--tap);
-  border: 0;
-  border-radius: 50%;
-  background: linear-gradient(180deg, color-mix(in oklab, var(--gem) 85%, white), var(--gem));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  transition: transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
-}
-
-.swatch-auto { background: conic-gradient(from 200deg, #FF5A7A, #FFB547, #FACC15, #34D399, #2DD4BF, #60A5FA, #A78BFA, #F9A8D4, #FF5A7A); }
-.swatch:active { transform: scale(0.9); }
-.swatch.is-picked { box-shadow: 0 0 0 3px var(--bg-raised), 0 0 0 5px var(--text), 0 0 18px color-mix(in oklab, var(--gem) 50%, transparent); }
-
-/* Schedule: a segmented control, weekday chips and a stepper */
-.segmented {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-1);
-  padding: var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--stroke);
-}
-
-.segment {
+.habits-all-archived {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
-  min-height: 60px;
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-radius: var(--radius-xs);
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
   color: var(--text-2);
-  background: transparent;
-  font-size: 13px;
-  font-weight: var(--weight-medium);
-  line-height: 1.2;
-  text-align: center;
-  transition: background var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
 }
 
-.segment.is-picked { color: var(--text); background: var(--glass-press); box-shadow: inset 0 1px 0 var(--highlight), 0 2px 8px rgba(0, 0, 0, 0.3); }
-.segment.is-picked .icon { color: var(--gem); }
-.schedule-detail { margin-top: var(--space-3); animation: fade-in var(--dur) var(--ease-out); }
-.day-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-1); }
+/* The panel: rows with hairlines between, inset past the icon like a settings list. */
+.habit-list { margin: 0; padding: var(--space-1) 0; list-style: none; overflow: hidden; }
 
-.day-chip {
-  --focus-radius: var(--radius-full);
+.habit-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-right: var(--space-1);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.habit-item + .habit-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 76px;
+  right: 0;
+  height: 1px;
+  background: var(--stroke);
+}
+
+.habit-item:has(.habit-link:hover) { background: var(--glass); }
+.habit-item:has(.habit-link:active) { background: var(--glass-press); }
+
+.habit-link {
+  --focus-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   min-width: 0;
-  height: var(--tap);
+  min-height: 76px;
+  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-4);
+  color: inherit;
+  text-decoration: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.habit-link:focus-visible { outline-offset: -2px; }
+.habit-link-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+.habit-link-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.habit-link-schedule { margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
+.habit-link-chevron { flex-shrink: 0; color: var(--text-3); transition: transform var(--dur) var(--ease-out); }
+.habit-link:hover .habit-link-chevron { transform: translateX(2px); color: var(--text-2); }
+
+/* Archived: still readable (no fading); the icon is a little quieter and the Restore pill leads. */
+.habit-list.is-archived .glyph { filter: saturate(0.55); }
+
+.restore-pill {
+  --focus-radius: var(--radius-full);
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3) 76px;
+  padding: 0 var(--space-4) 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-full);
-  color: var(--text-2);
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--stroke);
-  font-weight: var(--weight-bold);
+  color: var(--success);
+  background: color-mix(in oklab, var(--success) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--success) 30%, transparent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: background-color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
-.day-chip.is-on { color: var(--ink); background: var(--gem); box-shadow: 0 0 12px color-mix(in oklab, var(--gem) 45%, transparent); }
-
-.stepper { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-
-.stepper-button {
-  --focus-radius: var(--radius-full);
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 0;
-  border-radius: 50%;
-  color: var(--text);
-  background: var(--glass-strong);
-  box-shadow: inset 0 0 0 1px var(--stroke);
-}
-
-.stepper-button:disabled { opacity: 0.3; }
-.stepper-middle { display: grid; justify-items: center; line-height: 1; }
-.stepper-value { font-size: var(--text-2xl); font-weight: var(--weight-bold); color: var(--gem); font-variant-numeric: tabular-nums; }
-.stepper-value.is-bumping { animation: check-pop var(--dur-slow) var(--ease-spring); }
-.stepper-caption { margin-top: var(--space-1); font-size: 13px; color: var(--text-2); }
-.stepper-dots { display: flex; justify-content: center; gap: 6px; margin-top: var(--space-3); }
-.stepper-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--stroke-strong); transition: background var(--dur) var(--ease-out); }
-.stepper-dot.is-on { background: var(--gem); box-shadow: 0 0 8px color-mix(in oklab, var(--gem) 60%, transparent); }
-
-.sheet-error.is-shaking { animation: shake 0.36s var(--ease-out); }
+/* A 44px target around the 34px pill. */
+.restore-pill::before { content: ""; position: absolute; inset: -5px -4px; }
+.restore-pill:hover:not(:disabled) { background: color-mix(in oklab, var(--success) 20%, transparent); }
+.restore-pill:active:not(:disabled) { transform: scale(0.96); }
+.restore-pill:disabled { opacity: 0.5; }

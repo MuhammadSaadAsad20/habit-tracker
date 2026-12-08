@@ -86,7 +86,7 @@ def test_picking_only_an_icon_is_an_update(web):
 def test_an_icon_that_isnt_offered_is_refused_and_adds_nothing(web):
     response = web.post("/api/habits", json={"name": "Read", "icon": "../../etc"})
 
-    assert (response.status, response.json) == (400, {"error": "Pick an icon from the icon picker."})
+    assert (response.status, response.json["error"]) == (400, "Pick an icon from the icon picker.")
     assert web.get("/api/habits").json["active"] == []
 
 
