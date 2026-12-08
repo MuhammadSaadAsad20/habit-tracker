@@ -1,31 +1,63 @@
 <template>
   <style>
     @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
-    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; }
-    #month-title { position: absolute; left: 130px; top: 340px; width: 740px; margin: 0;
-      font: 800 88px/1.02 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.03em; color: #F4F2FA; }
-    #month-title .w { display: inline-block; transform-origin: 0 80%; }
-    #month-title .hot { color: #A78BFA; }
-    #month-win { position: absolute; left: 90px; top: 620px; width: 900px; height: 880px;
-      border-radius: 56px; overflow: hidden; background: #0B0B10;
-      border: 2px solid rgba(255, 255, 255, 0.10); box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55); }
-    #month-cam { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
-    #month-cam video, #month-cam img { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
-    #month-win .tap { position: absolute; left: 0; top: 0; width: 110px; height: 110px; border-radius: 50%;
-      border: 6px solid rgba(255, 255, 255, 0.95); background: rgba(255, 255, 255, 0.18); opacity: 0; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; font-family: "Plus Jakarta Sans", sans-serif; }
+    .glow { position: absolute; inset: -200px; opacity: 0; }
+    .title { position: absolute; left: 120px; width: 840px; margin: 0; text-align: center; color: #F4F2FA;
+      font: 800 84px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.035em; }
+    .title .w { display: inline-block; }
+    .phone { position: absolute; width: 465px; height: 969px; border-radius: 74px; padding: 16px;
+      background: linear-gradient(150deg, #3A3744 0%, #121117 22%, #0A0A0E 60%, #2A2833 100%);
+      box-shadow: 0 70px 140px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.10); }
+    .screen { position: relative; width: 433px; height: 937px; border-radius: 58px; overflow: hidden; background: #0B0B10; }
+    .src { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform: scale(0.37); transform-origin: 0 0; }
+    .src > img, .src > video { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    .island { position: absolute; left: 50%; top: 30px; width: 116px; height: 34px; margin-left: -58px; border-radius: 18px; background: #000; z-index: 5; }
+    .sheen { position: absolute; inset: 16px; border-radius: 58px; pointer-events: none; z-index: 4;
+      background: linear-gradient(120deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 28%); }
+    .pop { position: absolute; overflow: hidden; opacity: 0; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.75); }
+    .pop .lens { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    .pop .lens > video, .pop .lens > img { position: absolute; width: 1170px; height: 2532px; display: block; }
+
+    #m-stage { position: absolute; inset: 0; perspective: 2400px; }
+    #m-title { top: 300px; font-size: 88px; }
+    #m-card { position: absolute; left: 150px; top: 916px; width: 320px; height: 320px; border-radius: 48px;
+      background: rgba(22, 20, 30, 0.92); border: 2px solid rgba(255, 255, 255, 0.14); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.7); }
+    #m-card svg { position: absolute; left: 40px; top: 40px; width: 240px; height: 240px; }
+    #m-pct { position: absolute; left: 0; top: 122px; width: 320px; text-align: center; color: #F4F2FA;
+      font: 800 72px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; }
+    #m-pct small { font-size: 40px; }
+    #m-iris { position: absolute; inset: 0; background: #A78BFA; clip-path: circle(0px at 310px 1076px); }
+
   </style>
   <div id="root" data-composition-id="month" data-width="1080" data-height="1920">
-    <h1 id="month-title" data-layout-allow-overflow><span class="w">Your</span> <span class="w hot">month,</span> <span class="w">at</span> <span class="w">a</span> <span class="w">glance.</span></h1>
-    <div id="month-win" data-layout-allow-overflow>
-      <div id="month-cam"><img id="month-img" src="assets/screens/09-insights.png" alt=""></div>
-      
+    <div class="glow" id="m-glow" style="background: radial-gradient(circle at 50% 60%, #A78BFA55 0%, #A78BFA00 46%);"></div>
+    <h1 class="title" id="m-title"><span class="w">Your</span> <span class="w" style="color: #A78BFA">month,</span><br><span class="w">at</span> <span class="w">a</span> <span class="w">glance.</span></h1>
+    <div id="m-stage"><div class="phone" id="m-phone" style="left: 307.5px; top: 596px;"><div class="screen"><div class="src"><img src="assets/screens/09-insights.png" alt=""></div></div><div class="island"></div><div class="sheen"></div></div></div>
+    <div id="m-card">
+      <svg viewBox="0 0 240 240">
+        <circle cx="120" cy="120" r="96" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="22"/>
+        <circle id="m-arc" cx="120" cy="120" r="96" fill="none" stroke="#A78BFA" stroke-width="22" stroke-linecap="round"
+          stroke-dasharray="603.2" stroke-dashoffset="603.2" transform="rotate(-90 120 120)"/>
+      </svg>
+      <div id="m-pct"><span id="m-n">0</span><small>%</small></div>
     </div>
+    <div id="m-iris"></div>
   </div>
   <script>
+    const P = 60 / 130, B = (n) => n * P;
     const tl = gsap.timeline({ paused: true });
-    tl.set("#month-cam", {x: -6.3, y: -457.0, scale: 0.78}, 0);
-    tl.to("#month-cam", {x: -6.3, y: -761.2, scale: 0.78, duration: 0.45, ease: "power3.inOut"}, 0.6);
-    tl.fromTo("#month-title", {clipPath: "inset(0 100% 0 0)"}, {clipPath: "inset(0 0% 0 0)", duration: 0.35, ease: "power3.out"}, 0);
+    tl.fromTo("#m-glow", { opacity: 0 }, { opacity: 0.6, duration: 0.6 }, 0);
+    tl.fromTo("#m-phone", { x: 1150, rotationY: 40, filter: "blur(18px)" }, { x: 0, rotationY: 10, filter: "blur(0px)", duration: 0.75, ease: "expo.out" }, 0);
+    tl.to("#m-phone", { rotationY: 5, duration: B(5.4) - 0.75, ease: "none" }, 0.75);
+    tl.fromTo("#m-title .w", { opacity: 0, filter: "blur(10px)", scale: 1.08 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.18, ease: "power3.out", stagger: 0.1 }, B(0.5));
+    tl.fromTo("#m-card", { opacity: 0, scale: 0.5, y: 60, filter: "blur(10px)" }, { opacity: 1, scale: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, B(2));
+    tl.to("#m-arc", { strokeDashoffset: 84.4, duration: B(2.4), ease: "power3.out" }, B(2.2));
+    const m = { v: 0 };
+    tl.to(m, { v: 86, duration: B(2.4), ease: "power3.out", onUpdate: () => { document.querySelector("#m-n").textContent = Math.round(m.v); } }, B(2.2));
+    tl.to("#m-iris", { clipPath: "circle(2300px at 310px 1076px)", duration: B(0.6), ease: "power3.in" }, B(5.4));
+
     window.__timelines["month"] = tl;
   </script>
 </template>

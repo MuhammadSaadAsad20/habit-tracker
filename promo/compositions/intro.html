@@ -1,0 +1,56 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; font-family: "Plus Jakarta Sans", sans-serif; }
+    .glow { position: absolute; inset: -200px; opacity: 0; }
+    .title { position: absolute; left: 120px; width: 840px; margin: 0; text-align: center; color: #F4F2FA;
+      font: 800 84px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.035em; }
+    .title .w { display: inline-block; }
+    .phone { position: absolute; width: 465px; height: 969px; border-radius: 74px; padding: 16px;
+      background: linear-gradient(150deg, #3A3744 0%, #121117 22%, #0A0A0E 60%, #2A2833 100%);
+      box-shadow: 0 70px 140px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.10); }
+    .screen { position: relative; width: 433px; height: 937px; border-radius: 58px; overflow: hidden; background: #0B0B10; }
+    .src { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform: scale(0.37); transform-origin: 0 0; }
+    .src > img, .src > video { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    .island { position: absolute; left: 50%; top: 30px; width: 116px; height: 34px; margin-left: -58px; border-radius: 18px; background: #000; z-index: 5; }
+    .sheen { position: absolute; inset: 16px; border-radius: 58px; pointer-events: none; z-index: 4;
+      background: linear-gradient(120deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 28%); }
+    .pop { position: absolute; overflow: hidden; opacity: 0; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.75); }
+    .pop .lens { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    .pop .lens > video, .pop .lens > img { position: absolute; width: 1170px; height: 2532px; display: block; }
+
+    #intro-title { top: 300px; }
+    #rings { position: absolute; left: 140px; top: 640px; width: 800px; height: 800px; }
+    #rings svg { position: absolute; inset: 0; width: 800px; height: 800px; overflow: visible; }
+    #count { position: absolute; left: 0; top: 318px; width: 800px; text-align: center; color: #F4F2FA;
+      font: 800 132px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; }
+    #count small { display: block; margin-top: 6px; font: 600 38px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: 0; color: #9C97AE; }
+
+  </style>
+  <div id="root" data-composition-id="intro" data-width="1080" data-height="1920">
+    <div class="glow" id="intro-glow" style="background: radial-gradient(circle at 50% 54%, #34D39955 0%, #34D39900 42%);"></div>
+    <h1 class="title" id="intro-title"><span class="w">Keep</span> <span class="w">every</span><br><span class="w" style="color: #34D399">habit.</span></h1>
+    <div id="rings">
+      <svg viewBox="0 0 800 800"><circle cx="400" cy="400" r="300" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="34"/><circle id="ring0" cx="400" cy="400" r="300" fill="none" stroke="#34D399" stroke-width="34" stroke-linecap="round" stroke-dasharray="1885.0" stroke-dashoffset="848.2" transform="rotate(-90 400 400)"/><circle cx="400" cy="400" r="252" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="34"/><circle id="ring1" cx="400" cy="400" r="252" fill="none" stroke="#60A5FA" stroke-width="34" stroke-linecap="round" stroke-dasharray="1583.4" stroke-dashoffset="918.4" transform="rotate(-90 400 400)"/><circle cx="400" cy="400" r="204" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="34"/><circle id="ring2" cx="400" cy="400" r="204" fill="none" stroke="#2DD4BF" stroke-width="34" stroke-linecap="round" stroke-dasharray="1281.8" stroke-dashoffset="487.1" transform="rotate(-90 400 400)"/><circle cx="400" cy="400" r="156" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="34"/><circle id="ring3" cx="400" cy="400" r="156" fill="none" stroke="#FFB547" stroke-width="34" stroke-linecap="round" stroke-dasharray="980.2" stroke-dashoffset="637.1" transform="rotate(-90 400 400)"/><circle cx="400" cy="400" r="108" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="34"/><circle id="ring4" cx="400" cy="400" r="108" fill="none" stroke="#A78BFA" stroke-width="34" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="339.3" transform="rotate(-90 400 400)"/></svg>
+      <div id="count"><span id="count-n">2</span><small>of 5</small></div>
+    </div>
+  </div>
+  <script>
+    const P = 60 / 130, B = (n) => n * P;
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#intro-glow", { opacity: 0.6 }, 0);
+    const done = { n: 2 };
+    tl.to("#ring0", { strokeDashoffset: 0, duration: 0.50, ease: "power2.inOut" }, 0);
+    tl.to("#ring1", { strokeDashoffset: 0, duration: 1.05, ease: "power2.inOut" }, 0);
+    tl.to("#ring2", { strokeDashoffset: 0, duration: 1.60, ease: "power2.inOut" }, 0);
+    tl.to("#ring3", { strokeDashoffset: 0, duration: 2.15, ease: "power2.inOut" }, 0);
+    tl.to("#ring4", { strokeDashoffset: 0, duration: 2.70, ease: "power2.inOut" }, 0);
+    tl.to(done, { n: 5, duration: 2.6 * 0.4615, ease: "none", onUpdate: () => { document.querySelector("#count-n").textContent = Math.round(done.n); } }, 0.2);
+    tl.to("#intro-glow", { opacity: 1, duration: 0.4, ease: "power2.out" }, B(3));
+    tl.to("#intro-title .w", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in", stagger: 0.03 }, B(3.1));
+    tl.to("#rings", { scale: 5.5, filter: "blur(18px)", opacity: 0, duration: B(1) - 0.02, ease: "power3.in" }, B(3));
+
+    window.__timelines["intro"] = tl;
+  </script>
+</template>

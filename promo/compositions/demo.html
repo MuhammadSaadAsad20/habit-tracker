@@ -1,0 +1,73 @@
+<template>
+  <style>
+    @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; font-family: "Plus Jakarta Sans", sans-serif; }
+    .glow { position: absolute; inset: -200px; opacity: 0; }
+    .title { position: absolute; left: 120px; width: 840px; margin: 0; text-align: center; color: #F4F2FA;
+      font: 800 84px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.035em; }
+    .title .w { display: inline-block; }
+    .phone { position: absolute; width: 465px; height: 969px; border-radius: 74px; padding: 16px;
+      background: linear-gradient(150deg, #3A3744 0%, #121117 22%, #0A0A0E 60%, #2A2833 100%);
+      box-shadow: 0 70px 140px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.10); }
+    .screen { position: relative; width: 433px; height: 937px; border-radius: 58px; overflow: hidden; background: #0B0B10; }
+    .src { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform: scale(0.37); transform-origin: 0 0; }
+    .src > img, .src > video { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    .island { position: absolute; left: 50%; top: 30px; width: 116px; height: 34px; margin-left: -58px; border-radius: 18px; background: #000; z-index: 5; }
+    .sheen { position: absolute; inset: 16px; border-radius: 58px; pointer-events: none; z-index: 4;
+      background: linear-gradient(120deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 28%); }
+    .pop { position: absolute; overflow: hidden; opacity: 0; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.75); }
+    .pop .lens { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    .pop .lens > video, .pop .lens > img { position: absolute; width: 1170px; height: 2532px; display: block; }
+
+    #stage { position: absolute; inset: 0; perspective: 2400px; }
+    .title { top: 330px; }
+
+  </style>
+  <div id="root" data-composition-id="demo" data-width="1080" data-height="1920">
+    <div class="glow" id="glow-a" style="background: radial-gradient(circle at 50% 55%, #A78BFA55 0%, #A78BFA00 46%);"></div>
+    <div class="glow" id="glow-b" style="background: radial-gradient(circle at 50% 55%, #60A5FA55 0%, #60A5FA00 46%);"></div>
+    <div class="glow" id="glow-c" style="background: radial-gradient(circle at 50% 55%, #34D39955 0%, #34D39900 46%);"></div>
+    <h1 class="title" id="t-a"><span class="w">One</span> <span class="w">tap.</span> <span class="w" style="color: #A78BFA">Done.</span></h1>
+    <h1 class="title" id="t-b"><span class="w">Log</span> <span class="w">what</span> <span class="w" style="color: #60A5FA">counts.</span></h1>
+    <h1 class="title" id="t-c"><span class="w">Close</span> <span class="w">the</span> <span class="w" style="color: #34D399">day.</span></h1>
+    <div id="stage"><div class="phone" id="demo-phone" style="left: 307.5px; top: 596px;"><div class="screen"><div class="src"><img id="a-still" class="clip" data-start="0" data-duration="0.391" data-track-index="1" src="assets/screens/01-today.png" alt=""><video id="a-vid" class="clip" data-start="0.391" data-duration="2.4" data-media-start="0" data-track-index="1" muted playsinline src="assets/screens/02-checkin-journal.mp4"></video><img id="a-after" class="clip" data-start="2.791" data-duration="0.986" data-track-index="1" src="assets/screens/03-today-journal.png" alt=""><video id="b-vid" class="clip" data-start="3.577" data-duration="3.692" data-media-start="0" data-track-index="1" muted playsinline src="assets/screens/04-read-entry.mp4"></video><video id="c-vid" class="clip" data-start="7.269" data-duration="3.808" data-media-start="2.195" data-track-index="1" muted playsinline src="assets/screens/06-finish-day.mp4"></video></div></div><div class="island"></div><div class="sheen"></div></div></div>
+    <div class="pop" id="pop-a" style="left: 227.0px; top: 1180.5px; width: 666px; height: 139px; border-radius: 30px;"><div class="lens" style="transform: scale(0.62); left: 0; top: 0;"><div style="position:absolute; left:-48px; top:-1638px; width:1170px; height:2532px;"><video id="pa-vid" class="clip" data-start="0.391" data-duration="2.3" data-media-start="0" data-track-index="1" muted playsinline src="assets/screens/02-checkin-journal.mp4"></video></div></div></div><div class="pop" id="pop-b" style="left: 227.0px; top: 862.0px; width: 666px; height: 336px; border-radius: 36px;"><div class="lens" style="transform: scale(0.6); left: 0; top: 0;"><div style="position:absolute; left:-30px; top:-890px; width:1170px; height:2532px;"><video id="pb-vid" class="clip" data-start="3.577" data-duration="2.538" data-media-start="0" data-track-index="1" muted playsinline src="assets/screens/04-read-entry.mp4"></video></div></div></div><div class="pop" id="pop-c" style="left: 511.5px; top: 551.5px; width: 377px; height: 377px; border-radius: 50%;"><div class="lens" style="transform: scale(0.82); left: 0; top: 0;"><div style="position:absolute; left:-670px; top:-85px; width:1170px; height:2532px;"><video id="pc-vid" class="clip" data-start="7.269" data-duration="3.693" data-media-start="2.195" data-track-index="1" muted playsinline src="assets/screens/06-finish-day.mp4"></video></div></div></div>
+  </div>
+  <script>
+    const P = 60 / 130, B = (n) => n * P;
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#glow-a", { opacity: 0 }, { opacity: 0.7, duration: 0.6, ease: "power2.out" }, 0);
+    tl.to("#glow-a", { opacity: 0, duration: 0.4 }, B(7.5));
+    tl.to("#glow-b", { opacity: 0.7, duration: 0.5 }, B(7.75));
+    tl.to("#glow-b", { opacity: 0, duration: 0.4 }, B(15.5));
+    tl.to("#glow-c", { opacity: 0.6, duration: 0.5 }, B(15.75));
+    tl.to("#glow-c", { opacity: 1, scale: 1.15, duration: 0.6, ease: "power2.out" }, B(18.3));
+    tl.fromTo("#demo-phone", { rotationY: -22, rotationX: 10, scale: 1.55, y: 80, filter: "blur(16px)" }, { rotationY: -11, rotationX: 4, scale: 1, y: 0, filter: "blur(0px)", duration: 0.8, ease: "expo.out" }, 0);
+    tl.to("#demo-phone", { rotationY: -5, rotationX: 3, duration: B(7.25) - 0.8, ease: "none" }, 0.8);
+    tl.to("#demo-phone", { rotationY: 90, filter: "blur(6px)", duration: B(0.5), ease: "power3.in" }, B(7.25));
+    tl.fromTo("#demo-phone", { rotationY: -90, filter: "blur(6px)" }, { rotationY: 9, filter: "blur(0px)", duration: 0.7, ease: "expo.out", immediateRender: false }, B(7.75));
+    tl.to("#demo-phone", { rotationY: 4, duration: B(15.25) - B(7.75) - 0.7, ease: "none" }, B(7.75) + 0.7);
+    tl.to("#demo-phone", { rotationY: 90, filter: "blur(6px)", duration: B(0.5), ease: "power3.in" }, B(15.25));
+    tl.fromTo("#demo-phone", { rotationY: -90, filter: "blur(6px)" }, { rotationY: -9, filter: "blur(0px)", duration: 0.7, ease: "expo.out", immediateRender: false }, B(15.75));
+    tl.to("#demo-phone", { rotationY: -4, duration: B(23.5) - B(15.75) - 0.7, ease: "none" }, B(15.75) + 0.7);
+    tl.to("#demo-phone", { scale: 1.05, duration: 0.5, ease: "expo.out" }, B(18.3));
+    tl.to("#demo-phone", { x: -1150, rotationY: -30, filter: "blur(18px)", duration: B(0.5), ease: "power3.in" }, B(23.5));
+    tl.fromTo("#t-a .w", { opacity: 0, filter: "blur(10px)", scale: 1.08 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.18, ease: "power3.out", stagger: { each: 0.12 } }, 0);
+    tl.set("#t-a .w:nth-child(3)", { opacity: 0 }, 0.01);
+    tl.fromTo("#t-a .w:nth-child(3)", { opacity: 0, filter: "blur(10px)", scale: 1.25 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.2, ease: "expo.out", immediateRender: false }, B(2));
+    tl.to("#t-a .w", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in", stagger: 0.03 }, B(7.2));
+    tl.fromTo("#t-b .w", { opacity: 0, filter: "blur(10px)", scale: 1.08 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.18, ease: "power3.out", stagger: 0.115 }, B(8));
+    tl.to("#t-b .w", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in", stagger: 0.03 }, B(15.2));
+    tl.fromTo("#t-c .w", { opacity: 0, filter: "blur(10px)", scale: 1.08 }, { opacity: 1, filter: "blur(0px)", scale: 1, duration: 0.18, ease: "power3.out", stagger: 0.115 }, B(16));
+    tl.to("#t-c", { x: -1150, filter: "blur(18px)", duration: B(0.5), ease: "power3.in" }, B(23.5));
+    tl.fromTo("#pop-a", { opacity: 0, x: -20.0, y: 9.5, scale: 0.597 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, B(2.4));
+    tl.to("#pop-a", { opacity: 0, x: -20.0, y: 9.5, scale: 0.597, duration: 0.26, ease: "power3.in" }, B(5.5));
+    tl.fromTo("#pop-b", { opacity: 0, x: -20.0, y: 14.9, scale: 0.617 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, B(10.4));
+    tl.to("#pop-b", { opacity: 0, x: -20.0, y: 14.9, scale: 0.617, duration: 0.26, ease: "power3.in" }, B(12.6));
+    tl.fromTo("#pop-c", { opacity: 0, x: -43.5, y: -11.5, scale: 0.451 }, { opacity: 1, x: 0, y: 0, scale: 1, duration: 0.5, ease: "expo.out" }, B(19.4));
+    tl.to("#pop-c", { opacity: 0, x: -43.5, y: -11.5, scale: 0.451, duration: 0.26, ease: "power3.in" }, B(23.1));
+
+    window.__timelines["demo"] = tl;
+  </script>
+</template>

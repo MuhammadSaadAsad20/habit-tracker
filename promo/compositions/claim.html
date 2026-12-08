@@ -1,25 +1,54 @@
 <template>
   <style>
     @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
-    #root { position: absolute; inset: 0; background: #A78BFA; overflow: hidden; }
-    #claim-lines { position: absolute; left: 130px; top: 400px; width: 740px; margin: 0;
-      font: 800 128px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; color: #0B0B10; }
-    #claim-lines .line { display: block; transform-origin: 0 80%; }
-    #claim-sub { position: absolute; left: 134px; top: 860px; width: 700px; margin: 0;
-      font: 600 44px/1.25 "Plus Jakarta Sans", sans-serif; color: #1B1430; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; font-family: "Plus Jakarta Sans", sans-serif; }
+    .glow { position: absolute; inset: -200px; opacity: 0; }
+    .title { position: absolute; left: 120px; width: 840px; margin: 0; text-align: center; color: #F4F2FA;
+      font: 800 84px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.035em; }
+    .title .w { display: inline-block; }
+    .phone { position: absolute; width: 465px; height: 969px; border-radius: 74px; padding: 16px;
+      background: linear-gradient(150deg, #3A3744 0%, #121117 22%, #0A0A0E 60%, #2A2833 100%);
+      box-shadow: 0 70px 140px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.10); }
+    .screen { position: relative; width: 433px; height: 937px; border-radius: 58px; overflow: hidden; background: #0B0B10; }
+    .src { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform: scale(0.37); transform-origin: 0 0; }
+    .src > img, .src > video { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    .island { position: absolute; left: 50%; top: 30px; width: 116px; height: 34px; margin-left: -58px; border-radius: 18px; background: #000; z-index: 5; }
+    .sheen { position: absolute; inset: 16px; border-radius: 58px; pointer-events: none; z-index: 4;
+      background: linear-gradient(120deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 28%); }
+    .pop { position: absolute; overflow: hidden; opacity: 0; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.75); }
+    .pop .lens { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    .pop .lens > video, .pop .lens > img { position: absolute; width: 1170px; height: 2532px; display: block; }
+
+    #root { background: #A78BFA; }
+    #k-lines { position: absolute; left: 120px; top: 470px; width: 840px; margin: 0; text-align: center; color: #0B0B10;
+      font: 800 108px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.05em; }
+    #k-lines .line { display: block; }
+    #k-sub { position: absolute; left: 120px; top: 880px; width: 840px; margin: 0; text-align: center; color: #0B0B10;
+      font: 700 46px/1.25 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.01em; }
+    #k-sub .w { display: inline-block; }
+
   </style>
   <div id="root" data-composition-id="claim" data-width="1080" data-height="1920">
-    <h2 id="claim-lines">
-      <span class="line" id="claim-l1">Free.</span>
-      <span class="line" id="claim-l2">Private.</span>
-      <span class="line" id="claim-l3">No sign-up.</span>
+    <h2 id="k-lines">
+      <span class="line" id="k1">Free.</span>
+      <span class="line" id="k2">Private.</span>
+      <span class="line" id="k3">No sign-up.</span>
     </h2>
-    <p id="claim-sub">Stays on your phone.</p>
+    <p id="k-sub"><span class="w">Your</span> <span class="w">habits</span> <span class="w">stay</span><br><span class="w">on</span> <span class="w">your</span> <span class="w">phone.</span></p>
   </div>
   <script>
+    const P = 60 / 130, B = (n) => n * P;
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#claim-lines .line", { opacity: 0, scale: 1.1 }, { opacity: 1, scale: 1, duration: 0.16, ease: "power4.out", stagger: 0.231 }, 0);
-    tl.fromTo("#claim-sub", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" }, 0.692);
+    tl.fromTo("#k1", { opacity: 0, scale: 1.35, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out" }, B(0));
+    tl.to("#root", { backgroundColor: "#60A5FA", duration: 0.3, ease: "power2.inOut" }, B(0.75) - 0.15);
+    tl.fromTo("#k2", { opacity: 0, scale: 1.35, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out" }, B(0.75));
+    tl.to("#root", { backgroundColor: "#34D399", duration: 0.3, ease: "power2.inOut" }, B(1.5) - 0.15);
+    tl.fromTo("#k3", { opacity: 0, scale: 1.35, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out" }, B(1.5));
+    tl.fromTo("#k-sub .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: 0.07 }, B(2.25));
+    tl.to(["#k-lines", "#k-sub"], { opacity: 0, filter: "blur(14px)", scale: 0.96, duration: 0.2, ease: "power2.in" }, B(7.35));
+    tl.to("#root", { backgroundColor: "#0B0B10", duration: 0.3, ease: "power2.inOut" }, B(7.55));
+
     window.__timelines["claim"] = tl;
   </script>
 </template>

@@ -1,32 +1,71 @@
 <template>
   <style>
     @font-face { font-family: "Plus Jakarta Sans"; src: url("assets/fonts/PlusJakartaSans-latin.woff2") format("woff2"); font-weight: 200 800; }
-    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; }
-    #end-icon { position: absolute; left: 380px; top: 360px; width: 320px; height: 320px; }
-    #end-name { position: absolute; left: 0; top: 730px; width: 1080px; margin: 0; text-align: center;
-      font: 800 132px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.04em; color: #F4F2FA; }
-    #end-line { position: absolute; left: 0; top: 890px; width: 1080px; margin: 0; text-align: center;
-      font: 600 42px/1.2 "Plus Jakarta Sans", sans-serif; color: #B0ABC0; }
-    #end-link { position: absolute; left: 200px; top: 1000px; width: 600px; height: 128px; border-radius: 40px; flex-direction: column; gap: 8px;
-      background: #A78BFA; color: #0B0B10; display: flex; align-items: center; justify-content: center;
-      font: 700 30px/1.1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.01em; }
-    #end-bio { position: absolute; left: 0; top: 1170px; width: 1080px; margin: 0; text-align: center;
-      font: 700 40px/1 "Plus Jakarta Sans", sans-serif; color: #F4F2FA; }
+    #root { position: absolute; inset: 0; background: #0B0B10; overflow: hidden; font-family: "Plus Jakarta Sans", sans-serif; }
+    .glow { position: absolute; inset: -200px; opacity: 0; }
+    .title { position: absolute; left: 120px; width: 840px; margin: 0; text-align: center; color: #F4F2FA;
+      font: 800 84px/1.04 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.035em; }
+    .title .w { display: inline-block; }
+    .phone { position: absolute; width: 465px; height: 969px; border-radius: 74px; padding: 16px;
+      background: linear-gradient(150deg, #3A3744 0%, #121117 22%, #0A0A0E 60%, #2A2833 100%);
+      box-shadow: 0 70px 140px rgba(0, 0, 0, 0.7), 0 0 0 2px rgba(255, 255, 255, 0.10); }
+    .screen { position: relative; width: 433px; height: 937px; border-radius: 58px; overflow: hidden; background: #0B0B10; }
+    .src { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform: scale(0.37); transform-origin: 0 0; }
+    .src > img, .src > video { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; display: block; }
+    .island { position: absolute; left: 50%; top: 30px; width: 116px; height: 34px; margin-left: -58px; border-radius: 18px; background: #000; z-index: 5; }
+    .sheen { position: absolute; inset: 16px; border-radius: 58px; pointer-events: none; z-index: 4;
+      background: linear-gradient(120deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 28%); }
+    .pop { position: absolute; overflow: hidden; opacity: 0; background: #0B0B10;
+      border: 2px solid rgba(255, 255, 255, 0.16); box-shadow: 0 50px 100px rgba(0, 0, 0, 0.75); }
+    .pop .lens { position: absolute; left: 0; top: 0; width: 1170px; height: 2532px; transform-origin: 0 0; }
+    .pop .lens > video, .pop .lens > img { position: absolute; width: 1170px; height: 2532px; display: block; }
+
+    #e-icon { position: absolute; left: 390px; top: 640px; width: 300px; height: 300px; }
+    #e-icon svg { width: 300px; height: 300px; overflow: visible; }
+    #e-name { position: absolute; left: 0; top: 986px; width: 1080px; margin: 0; text-align: center; color: #F4F2FA;
+      font: 800 150px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.045em; }
+    #e-name .l { display: inline-block; }
+    #e-tag { position: absolute; left: 0; top: 1170px; width: 1080px; margin: 0; text-align: center; color: #B0ABC0;
+      font: 600 48px/1 "Plus Jakarta Sans", sans-serif; letter-spacing: -0.01em; }
+    #e-tag .w { display: inline-block; }
+
   </style>
   <div id="root" data-composition-id="endcard" data-width="1080" data-height="1920">
-    <img id="end-icon" src="assets/icon.svg" alt="Habits app icon">
-    <h2 id="end-name">Habits</h2>
-    <p id="end-line">Free, in your browser</p>
-    <div id="end-link"><span>muhammadsaadasad20.github.io</span><span>/habit-tracker</span></div>
-    <p id="end-bio">Link in bio</p>
+    <div class="glow" id="e-glow" style="background: radial-gradient(circle at 50% 40%, #A78BFA55 0%, #A78BFA00 38%);"></div>
+    <div id="e-icon">
+      <svg viewBox="0 0 512 512">
+        <defs>
+          <linearGradient id="e-ringg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#A78BFA"/><stop offset="0.5" stop-color="#60A5FA"/><stop offset="1" stop-color="#2DD4BF"/>
+          </linearGradient>
+        </defs>
+        <rect id="e-tile" width="512" height="512" rx="112" fill="#14121C" stroke="rgba(255,255,255,0.10)" stroke-width="3"/>
+        <circle cx="256" cy="256" r="168" fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="22"/>
+        <path id="e-arc" d="M256.0 88.0 A168 168 0 1 1 98.1 198.5" fill="none" stroke="url(#e-ringg)" stroke-width="22"
+          stroke-linecap="round" stroke-dasharray="1000" stroke-dashoffset="1000"/>
+        <g id="e-gem">
+          <polygon points="190,200 230,244 146,244" fill="#C4B5FD"/>
+          <polygon points="190,200 322,200 282,244 230,244" fill="#EDE9FE"/>
+          <polygon points="322,200 366,244 282,244" fill="#A78BFA"/>
+          <polygon points="146,244 230,244 256,362" fill="#8B5CF6"/>
+          <polygon points="230,244 282,244 256,362" fill="#A78BFA"/>
+          <polygon points="282,244 366,244 256,362" fill="#6D28D9"/>
+        </g>
+      </svg>
+    </div>
+    <h2 id="e-name"><span class="l">H</span><span class="l">a</span><span class="l">b</span><span class="l">i</span><span class="l">t</span><span class="l">s</span></h2>
+    <p id="e-tag"><span class="w">Keep</span> <span class="w">every</span> <span class="w">habit.</span></p>
   </div>
   <script>
+    const P = 60 / 130, B = (n) => n * P;
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#end-icon", { y: -260, rotation: -12, scale: 0.7 }, { y: 0, rotation: 0, scale: 1, duration: 0.5, ease: "back.out(1.6)" }, 0);
-    tl.fromTo("#end-name", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" }, 0.462);
-    tl.fromTo("#end-line", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.692);
-    tl.fromTo("#end-link", { scaleX: 0.2, opacity: 0 }, { scaleX: 1, opacity: 1, duration: 0.35, ease: "power3.out" }, 0.923);
-    tl.fromTo("#end-bio", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.154);
+    tl.fromTo("#e-glow", { opacity: 0 }, { opacity: 0.75, duration: 0.8 }, 0);
+    tl.fromTo("#e-icon", { opacity: 0, scale: 0.55, filter: "blur(14px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.6, ease: "expo.out" }, 0);
+    tl.to("#e-arc", { strokeDashoffset: 0, duration: B(2), ease: "power3.inOut" }, B(0.4));
+    tl.fromTo("#e-gem", { opacity: 0, y: -60, transformOrigin: "50% 50%" }, { opacity: 1, y: 0, duration: 0.5, ease: "expo.out" }, B(1));
+    tl.fromTo("#e-name .l", { opacity: 0, y: 40, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out", stagger: 0.06 }, B(1.5));
+    tl.fromTo("#e-tag .w", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, stagger: 0.09 }, B(2.5));
+
     window.__timelines["endcard"] = tl;
   </script>
 </template>
