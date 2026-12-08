@@ -74,9 +74,9 @@ The server is hardened first. The CLI and the desktop window don't change.
 20. As a user, I want a **Habit detail** screen (with a back arrow, and an address like `#/habit/<id>` so the back button works) showing:
     - a header with icon, name, gem and **Schedule** line
     - current and best **Streak**
-    - completion rate over the last 30 **Days**
+    - a done rate over the last 30 due **Days**; for a **Weekly target**, **Weeks** met out of the last 4 instead (decided in review: a **Weekly target** isn't due on particular **Days**, so a per-**Day** rate would read low by design and mean nothing)
     - a 12-week heatmap
-    - today's progress, with Check in / Log buttons
+    - today's progress, with Check in / Add entry buttons
 
     So that I can see how a **Habit** is going.
 21. As a user, I want the detail screen to list the selected **Day**'s **Entries** with remove buttons and Undo, so that fixing mistakes is easy.
@@ -112,7 +112,7 @@ The server is hardened first. The CLI and the desktop window don't change.
 33. As a keyboard or screen-reader user, I want:
     - every sheet to be a real modal dialog (focus trapped, focus returned on close, and only the top one closed by Escape)
     - visible focus rings
-    - 44×44 tap targets
+    - 44×44 tap targets, except the 12-week heatmap's **Day** cells (about 29px: a dense grid that still meets WCAG 2.2 AA's 24px minimum, decided in review)
     - icon buttons with proper names
     - focus kept on redraws
 
@@ -136,8 +136,8 @@ The server is hardened first. The CLI and the desktop window don't change.
   - `Referrer-Policy: no-referrer`
   - `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'`
 - **LAN stays the default** (the user uses it from their phone), still with the printed warning; `--local` binds 127.0.0.1.
-- **Habits are addressed by id** in API URLs (`/api/habits/<id>`, and so on). The report, list and detail payloads carry `id`. Name-based paths go away.
-- **Detail stats are a new API** (`GET /api/habits/<id>/stats`): current **Streak**, best **Streak**, completion over the last 30 due **Days**, and a 12-week per-**Day** status grid. They are computed from the domain's existing rules (**Done**, due, **Archived**), so they agree with the report.
+- **Habits are addressed by id** in API URLs (`/api/habits/<id>`, and so on). The report, list and detail payloads carry `id`, and check-ins, **Entries** and the error toast's Restore send it (`habit_id`). Name-based paths go away.
+- **Detail stats are a new API** (`GET /api/habits/<id>/stats`): current **Streak**, best **Streak**, the done rate over the last 30 due **Days** (**Weeks** met out of the last 4 for a **Weekly target**), and a 12-week per-**Day** status grid. They are computed from the domain's existing rules (**Done**, due, **Archived**), so they agree with the report.
 - **Insights** uses a month endpoint (per-**Day** done/due counts for a month) that extends or replaces `GET /api/week`.
 - **Looks:**
   - A **Habit**'s look becomes a gem colour plus an icon name from the bundled Lucide set. Add an `icon` column to `habit_looks` (with a migration if it's missing); existing emoji looks still display.
