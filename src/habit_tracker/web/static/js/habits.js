@@ -32,11 +32,11 @@
   function draw(habits) {
     const {active, archived} = habits;
     const total = active.length + archived.length;
-    const summary = [`${active.length} active`, archived.length ? `${archived.length} archived` : null].filter(Boolean).join(" · ");
+    const counts = [`${active.length} active`, archived.length ? `${archived.length} archived` : null].filter(Boolean).join(" · ");
     const header = el("div", {class: "screen-head habits-head"},
       el("div", {class: "habits-head-text"},
         el("h1", {class: "title"}, "Habits"),
-        total ? el("p", {class: "habits-summary"}, summary) : null));
+        total ? el("p", {class: "habits-count"}, counts) : null));
     if (!total) {
       return [header, App.ui.emptyState({
         icon: "list-checks",

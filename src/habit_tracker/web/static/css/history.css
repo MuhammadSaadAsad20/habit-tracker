@@ -1,4 +1,4 @@
-/* Insights (js/history.js): the sticky week strip, the month heatmap, the month summary, and the Day
+/* Insights (js/history.js): the sticky week strip, the month heatmap, the month totals, and the Day
    view's amber editing banner.
 
    A Day's status is shown by shape as well as tint (.mark):
@@ -177,16 +177,16 @@
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .legend-item.is-full .mark { --tone: var(--gem-amethyst); }
 
-/* Month summary ----------------------------------------------------------------------------------- */
+/* Month totals ----------------------------------------------------------------------------------- */
 
-.month-summary { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); padding: var(--space-4); }
-.month-summary.is-empty { justify-content: center; }
-.month-summary p { margin: 0; }
-.summary-text { flex: 1; min-width: 0; }
-.summary-lead { font-weight: var(--weight-medium); line-height: 1.35; }
-.summary-detail { display: flex; align-items: center; gap: 6px; margin-top: var(--space-1) !important; font-size: var(--text-sm); }
-.summary-detail .icon { color: var(--gem-amber); }
-.summary-percent { font-size: 13px; font-weight: var(--weight-bold); }
+.month-totals { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); padding: var(--space-4); }
+.month-totals.is-empty { justify-content: center; }
+.month-totals p { margin: 0; }
+.totals-text { flex: 1; min-width: 0; }
+.totals-lead { font-weight: var(--weight-medium); line-height: 1.35; }
+.totals-detail { display: flex; align-items: center; gap: 6px; margin-top: var(--space-1) !important; font-size: var(--text-sm); }
+.totals-detail .icon { color: var(--gem-amber); }
+.totals-percent { font-size: 13px; font-weight: var(--weight-bold); }
 
 .insights-tip { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: var(--space-5) 0 0; font-size: var(--text-sm); }
 

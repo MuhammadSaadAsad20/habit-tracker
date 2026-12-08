@@ -1,7 +1,7 @@
 // The Insights screen (#/insights) and its Day view (#/day/<date>).
 //
 // Insights: a sticky week strip, a month calendar heatmap (GET /api/month?month=YYYY-MM) and the
-// month's summary. Each Day is tinted by how much was Done and marked by shape: a filled disc (all
+// month's totals. Each Day is tinted by how much was Done and marked by shape: a filled disc (all
 // done), a half disc (some), an empty ring (none) and a dash (nothing due). Month arrows never go past
 // this month, nor back before the first Habit.
 //
@@ -65,7 +65,7 @@
       el("div", {class: "screen-head", "data-key": "head"}, el("h1", {class: "title"}, "Insights")),
       el("div", {class: "insights-sticky", "data-key": "sticky"}, strip(week, null)),
       calendar(month),
-      summary(month),
+      totals(month),
       el("p", {class: "insights-tip muted", "data-key": "tip"},
         icon("pen-line", {size: "sm"}), el("span", {}, "Tap a Day to fill in what you missed.")));
   }
@@ -116,19 +116,19 @@
       item("full", "All done"), item("partial", "Some"), item("none", "None"), item("nothing_due", "Nothing due"));
   }
 
-  function summary(month) {
-    const {percent, perfect_days: perfect, tracked_days: tracked} = month.summary;
+  function totals(month) {
+    const {percent, perfect_days: perfect, tracked_days: tracked} = month.totals;
     const when = month.next ? month.label.split(" ")[0] : "this month";
     if (percent === null) {
-      return el("section", {class: "month-summary glass-card is-empty", "data-key": "summary"},
+      return el("section", {class: "month-totals glass-card is-empty", "data-key": "totals"},
         el("p", {class: "muted"}, `Nothing was due ${month.next ? `in ${when}` : "this month yet"}.`));
     }
-    return el("section", {class: "month-summary glass-card", "aria-label": `${month.label} summary`, "data-key": "summary"},
+    return el("section", {class: "month-totals glass-card", "aria-label": `${month.label} totals`, "data-key": "totals"},
       App.ui.ring({fraction: percent / 100, size: 64, stroke: 5, label: `${percent}% done`,
-        centre: el("span", {class: "summary-percent num"}, `${percent}%`)}),
-      el("div", {class: "summary-text"},
-        el("p", {class: "summary-lead"}, `${percent}% of due Habits done ${month.next ? `in ${when}` : "so far this month"}`),
-        el("p", {class: "summary-detail muted"},
+        centre: el("span", {class: "totals-percent num"}, `${percent}%`)}),
+      el("div", {class: "totals-text"},
+        el("p", {class: "totals-lead"}, `${percent}% of due Habits done ${month.next ? `in ${when}` : "so far this month"}`),
+        el("p", {class: "totals-detail muted"},
           icon("trophy", {size: "sm"}),
           el("span", {class: "num"}, `${perfect} perfect ${perfect === 1 ? "Day" : "Days"} of ${tracked}`))));
   }

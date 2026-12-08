@@ -3,7 +3,7 @@
 
 .habits-head { align-items: flex-end; }
 .habits-head-text { flex: 1; min-width: 0; }
-.habits-summary { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.habits-count { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
 .habits-note { margin: calc(-1 * var(--space-1)) var(--space-1) var(--space-3); font-size: 13px; color: var(--text-3); }
 .habits-head + .section-title { margin-top: 0; }
 

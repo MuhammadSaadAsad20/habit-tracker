@@ -69,7 +69,7 @@ def test_the_month_says_where_it_starts_and_whether_there_are_months_either_side
     assert november["label"] == "November 2026"
 
 
-def test_the_month_sums_up_done_out_of_due_and_perfect_days(web, cli, clock):
+def test_the_month_totals_done_out_of_due_and_perfect_days(web, cli, clock):
     clock.now = datetime(2026, 12, 30, 9, 0)
     cli("add Meditate")
     cli("add Read --unit pages --goal 10")
@@ -78,9 +78,10 @@ def test_the_month_sums_up_done_out_of_due_and_perfect_days(web, cli, clock):
     clock.now = datetime(2026, 12, 31, 9, 0)
     cli("checkin Meditate")
 
-    summary = web.get("/api/month?month=2026-12").json["summary"]
+    month = web.get("/api/month?month=2026-12").json
 
-    assert summary == {"done": 3, "due": 4, "percent": 75, "perfect_days": 1, "tracked_days": 2}
+    assert "summary" not in month  # "Summary" is the glossary's avoided word for the Daily Report.
+    assert month["totals"] == {"done": 3, "due": 4, "percent": 75, "perfect_days": 1, "tracked_days": 2}
 
 
 def test_a_future_month_is_refused_in_app_wording(web):
