@@ -88,7 +88,9 @@
         el("p", {class: "hero-cheer"}, cheer(report))),
       report.due_count
         ? el("div", {class: "hero-ring", "data-key": `rings-${rings.length}`},
-          multiRing({rings, size: 136, label: `${report.done_count} of ${report.due_count} done`, centre}))
+          multiRing({rings, size: 148, label: `${report.done_count} of ${report.due_count} done`, centre,
+            // Many Habits: thinner rings, so the count in the middle keeps its room.
+            ...(rings.length > 4 ? {stroke: 4, gap: 2.5} : {})}))
         : null);
   }
 
@@ -191,11 +193,12 @@
   }
 
   async function toggle(row, button) {
-    if (button.disabled) return;
+    // Busy, not disabled: disabling the focused button would drop focus to the page.
+    if (button.getAttribute("aria-busy") === "true") return;
     const panel = button.closest(".screen");
     const cardNode = button.closest(".habit-card");
     const checking = !row.done;
-    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
     App.ui.buzz();
     cardNode.classList.toggle("is-done", checking);  // look done at once; the reply confirms it
     let reply;
@@ -203,11 +206,11 @@
       reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit: row.name, day: row.day});
     } catch (err) {
       cardNode.classList.toggle("is-done", !checking);
-      button.disabled = false;
+      button.removeAttribute("aria-busy");
       App.ui.error(err);
       return;
     }
-    button.disabled = false;
+    button.removeAttribute("aria-busy");
     if (checking) seeHint();
     if (App.current === "today") settle(panel, reply.report, row);
     else await App.history.settle(row.name);  // Insights redraws its Day

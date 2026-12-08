@@ -139,7 +139,7 @@
 .check-button .icon { stroke-width: 2.5; }
 .check-button:hover { color: var(--text-3); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--gem) 60%, transparent); }
 .check-button:active { transform: scale(0.9); }
-.check-button:disabled { cursor: progress; }
+.check-button[aria-busy="true"] { cursor: progress; }
 
 .habit-card.is-done .check-button {
   color: var(--ink);
