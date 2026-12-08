@@ -47,12 +47,10 @@
 
     let closed = false;
     let finished = false;
-    const unfit = variant === "full" ? fitAboveKeyboard(node) : () => {};
     // Leave the modal state first, so the page is no longer inert and focus can go back to the opener.
     const finish = () => {
       if (finished) return;
       finished = true;
-      unfit();
       if (node.open) node.close();
       node.remove();
       const index = stack.indexOf(handle);
@@ -85,24 +83,6 @@
     return handle;
   }
 
-  // A full-screen dialog fills only the visible part of the screen, so its footer (the buttons) stays
-  // above a phone's on-screen keyboard; returns a function that stops following it.
-  function fitAboveKeyboard(node) {
-    const viewport = window.visualViewport;
-    if (!viewport) return () => {};
-    const fit = () => {
-      node.style.top = `${viewport.offsetTop}px`;
-      node.style.height = `${viewport.height}px`;
-    };
-    viewport.addEventListener("resize", fit);
-    viewport.addEventListener("scroll", fit);
-    fit();
-    return () => {
-      viewport.removeEventListener("resize", fit);
-      viewport.removeEventListener("scroll", fit);
-    };
-  }
-
   // Put focus back on what opened a dialog; if a redraw replaced it, on its twin with the same name.
   function restoreFocus(opener, label) {
     let target = opener && opener.isConnected ? opener : null;
@@ -110,6 +90,19 @@
       target = [...document.querySelectorAll("[aria-label]")].find((node) => node.getAttribute("aria-label") === label && !node.closest("dialog"));
     }
     if (target && typeof target.focus === "function") target.focus({preventScroll: true});
+  }
+
+  // Full-screen dialogs fit what the phone keyboard leaves visible, so their sticky footer (Save,
+  // Delete) stays on screen: css/components.css sizes .dialog-full by these two variables.
+  if (window.visualViewport) {
+    const viewport = window.visualViewport;
+    const fit = () => {
+      document.documentElement.style.setProperty("--viewport-height", `${Math.round(viewport.height)}px`);
+      document.documentElement.style.setProperty("--viewport-top", `${Math.round(viewport.offsetTop)}px`);
+    };
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    fit();
   }
 
   function sheet({title, content, onClose} = {}) {

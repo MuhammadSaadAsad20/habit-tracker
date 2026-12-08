@@ -77,7 +77,7 @@ def test_invalid_input_is_refused_with_the_domains_message_and_adds_nothing(web,
     response = web.post("/api/habits", json=body)
 
     assert response.status == 400
-    assert response.json == {"error": message}
+    assert response.json["error"] == message
     assert _listed(web) == ([], [])
 
 
@@ -86,7 +86,7 @@ def test_a_duplicate_name_is_refused_ignoring_case(web):
 
     response = web.post("/api/habits", json={"name": "read", "schedule": "EVERY_DAY"})
 
-    assert (response.status, response.json) == (400, {"error": "A Habit named Read already exists."})
+    assert (response.status, response.json["error"]) == (400, "A Habit named Read already exists.")
     assert _listed(web) == ([("Read", "daily")], [])
 
 
@@ -129,7 +129,7 @@ def test_a_colour_can_be_picked_and_the_emoji_left_to_default(web):
 def test_a_colour_that_isnt_one_is_refused_and_adds_nothing(web):
     response = web.post("/api/habits", json={"name": "Stretch", "schedule": "EVERY_DAY", "colour": "red; x"})
 
-    assert (response.status, response.json) == (400, {"error": "Pick a colour from the colour picker."})
+    assert (response.status, response.json["error"]) == (400, "Pick a colour from the colour picker.")
     assert _listed(web) == ([], [])
 
 

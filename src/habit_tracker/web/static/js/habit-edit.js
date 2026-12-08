@@ -1,8 +1,7 @@
-// Editing a Habit (ticket 05): tapping a row in the Habits tab opens App.habits.openSheet
-// filled in from that row, sending PATCH /api/habits/<id>. Under the form sit Archive
-// (or Restore for an Archived Habit) and Delete, which asks you to type the name first.
+// Managing a Habit: Edit opens the Add / Edit dialog (App.habitForm, js/habit-form.js); Archive,
+// Restore and Delete (which asks you to type the name first) are here, called from the ⋯ menus.
 //
-//   App.habits.edit(row, {archived})   open the edit sheet for a GET /api/habits row
+//   App.habits.edit(row)               open the Edit dialog for a GET /api/habits row
 //   App.habits.restore(habit)          restore an Archived Habit (a row or its name), toast it and reload the screen
 //   App.habits.archive(row)            archive it, with Undo in the toast
 //   App.habits.confirmDelete(row)      the typed-name Delete confirmation
@@ -15,45 +14,9 @@
   const {el} = App.ui;
   const path = (habit, more = "") => `/api/habits/${habit.id}${more}`;
 
-  function edit(habit, {archived = false} = {}) {
-    let editSheet = null;
-    const closeAndReload = (message, options) => {
-      if (editSheet) editSheet.close();
-      App.ui.toast(message, options);
-      App.reload();
-    };
-
-    const archiveCard = archived
-      ? actionCard({
-        icon: "archive-arrow-up", tone: "restore", title: "Restore",
-        text: "Bring it back to Today. Its Streak picks up where it left off.",
-        label: "Restore", run: async () => {
-          const reply = await App.api.post(path(habit, "/restore"));
-          closeAndReload(reply.message);
-        }})
-      : actionCard({
-        icon: "archive", tone: "archive", title: "Archive",
-        text: "Set it aside. It leaves Today, keeps its history, and you can restore it any time.",
-        label: "Archive", run: async () => {
-          if (editSheet) editSheet.close();
-          await archive(habit);
-        }});
-    const deleteCard = actionCard({
-      icon: "trash", tone: "danger", title: "Delete for good",
-      text: "Removes it and all its history. You'll be asked to type its name first.",
-      label: "Delete…", run: () => confirmDelete(habit, () => editSheet && editSheet.close(), {archived}),
-    });
-
-    editSheet = App.habits.openSheet({
-      title: archived ? "Edit archived habit" : "Edit habit",
-      submitLabel: "Save changes",
-      habit,
-      save: (form) => App.api.patch(path(habit), form),
-      extra: el("div", {class: "edit-actions"},
-        el("h3", {class: "edit-actions-title"}, "More"), archiveCard, deleteCard),
-    });
-    editSheet.panel.classList.add("is-editing");
-    return editSheet;
+  // Editing is the Add / Edit dialog (js/habit-form.js); Archive and Delete live outside the form.
+  function edit(habit) {
+    return App.habitForm.open({habit});
   }
 
   // The error toast knows only the Archived Habit's name, so a name is looked up for its id.
@@ -94,27 +57,6 @@
       App.ui.error(err);
     }
   };
-
-  // One row under the form: an icon, a line of what it does and its button.
-  function actionCard({icon, tone, title, text, label, run}) {
-    const button = el("button", {type: "button", class: `button edit-action-button is-${tone}`}, label);
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        await run();
-      } catch (err) {
-        App.ui.error(err);
-      } finally {
-        button.disabled = false;
-      }
-    });
-    return el("div", {class: `edit-action is-${tone}`},
-      el("span", {class: "edit-action-icon", "aria-hidden": "true"}, App.ui.icon(icon)),
-      el("div", {class: "edit-action-body"},
-        el("strong", {class: "edit-action-title"}, title),
-        el("p", {class: "edit-action-text"}, text)),
-      button);
-  }
 
   // The delete confirmation: the whole screen, so the warning has it to itself.
   // "Archive instead" is the main button (for an Archived Habit, "Keep it"); `onDeleted` runs after a
