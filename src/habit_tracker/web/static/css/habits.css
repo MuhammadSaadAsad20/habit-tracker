@@ -38,10 +38,10 @@
   background: var(--stroke);
 }
 
-.habit-item:has(.habit-link:hover) { background: var(--glass); }
-.habit-item:has(.habit-link:active) { background: var(--glass-press); }
+.habit-item:has(.habit-row-link:hover) { background: var(--glass); }
+.habit-item:has(.habit-row-link:active) { background: var(--glass-press); }
 
-.habit-link {
+.habit-row-link {
   --focus-radius: var(--radius-sm);
   display: flex;
   align-items: center;
@@ -55,10 +55,10 @@
   user-select: none;
 }
 
-.habit-link:focus-visible { outline-offset: -2px; }
-.habit-link-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.habit-row-link:focus-visible { outline-offset: -2px; }
+.habit-row-link-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 
-.habit-link-name {
+.habit-row-link-name {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -70,9 +70,9 @@
   overflow-wrap: anywhere;
 }
 
-.habit-link-schedule { margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
-.habit-link-chevron { flex-shrink: 0; color: var(--text-3); transition: transform var(--dur) var(--ease-out); }
-.habit-link:hover .habit-link-chevron { transform: translateX(2px); color: var(--text-2); }
+.habit-row-link-schedule { margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
+.habit-row-link-chevron { flex-shrink: 0; color: var(--text-3); transition: transform var(--dur) var(--ease-out); }
+.habit-row-link:hover .habit-row-link-chevron { transform: translateX(2px); color: var(--text-2); }
 
 /* Archived: still readable (no fading); the icon is a little quieter and the Restore pill leads. */
 .habit-list.is-archived .glyph { filter: saturate(0.55); }

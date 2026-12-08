@@ -69,14 +69,14 @@
 
   function item(habit, archived) {
     const items = () => menuItems(habit, archived);
-    const link = el("a", {class: "habit-link", href: `#/habit/${habit.id}`, dataset: {focusKey: `open:${habit.id}`},
+    const link = el("a", {class: "habit-row-link", href: `#/habit/${habit.id}`, dataset: {focusKey: `open:${habit.id}`},
       style: App.ui.gemStyle(habit.colour)},
     glyph(habit, {size: 44}),
-    el("span", {class: "habit-link-body"},
-      el("span", {class: "habit-link-name"}, habit.name),
-      el("span", {class: "habit-link-schedule"}, habit.description),
+    el("span", {class: "habit-row-link-body"},
+      el("span", {class: "habit-row-link-name"}, habit.name),
+      el("span", {class: "habit-row-link-schedule"}, habit.description),
       archived ? el("span", {class: "visually-hidden"}, ", Archived") : null),
-    icon("chevron-right", {className: "habit-link-chevron"}));
+    icon("chevron-right", {className: "habit-row-link-chevron"}));
     App.ui.longPress(link, (point) => App.ui.menu(point, items()));
 
     const more = menuButton({label: `More for ${habit.name}`, items});
