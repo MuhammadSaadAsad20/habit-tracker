@@ -1,7 +1,7 @@
 // The Habit detail screen (#/habit/<id>): a pushed screen with a back arrow.
 //
 //   header      the Habit's icon in its gem, its name, its Schedule line, a ⋯ menu (Edit, Archive/Restore, Delete)
-//   stats       GET /api/habits/<id>/stats: a completion ring (last 30 due Days), current and best Streak
+//   stats       GET /api/habits/<id>/stats: a done-rate ring (last 30 due Days), current and best Streak
 //   heatmap     12 Weeks of Days; status shows by shape as well as colour; tap (or arrow keys) to pick a Day
 //   Day panel   the picked Day (today at first) from GET /api/report?day=: progress, Check in / Log,
 //               and for a measured Habit its Entries with remove buttons and Undo
@@ -108,27 +108,27 @@
   // Stats --------------------------------------------------------------------------------------------
 
   function statsCard({habit, stats}) {
-    const {streak, completion} = stats;
+    const {streak, done_rate: doneRate} = stats;
     const unit = streak.in_weeks ? "week" : "day";
     const plural = (n) => `${unit}${n === 1 ? "" : "s"}`;
-    const percent = completion.rate === null ? null : Math.round(completion.rate * 100);
+    const percent = doneRate.rate === null ? null : Math.round(doneRate.rate * 100);
     // A Weekly target is rated by Weeks that met it; rating its Days would read low by design.
-    const span = completion.in_weeks ? "week" : "day";
+    const span = doneRate.in_weeks ? "week" : "day";
     const spans = (n) => `${span}${n === 1 ? "" : "s"}`;
-    const rateText = !completion.due
-      ? (completion.in_weeks ? "No finished weeks yet" : "No due days yet")
-      : completion.in_weeks
-        ? `Target met in ${completion.done} of the last ${completion.due} ${spans(completion.due)}`
-        : `Done on ${completion.done} of the last ${completion.due} due ${spans(completion.due)}`;
-    const shortText = completion.in_weeks
-      ? `Target met ${completion.done} of ${completion.due} ${spans(completion.due)}`
-      : `${completion.done} of ${completion.due} due days`;
+    const rateText = !doneRate.due
+      ? (doneRate.in_weeks ? "No finished weeks yet" : "No due days yet")
+      : doneRate.in_weeks
+        ? `Target met in ${doneRate.done} of the last ${doneRate.due} ${spans(doneRate.due)}`
+        : `Done on ${doneRate.done} of the last ${doneRate.due} due ${spans(doneRate.due)}`;
+    const shortText = doneRate.in_weeks
+      ? `Target met ${doneRate.done} of ${doneRate.due} ${spans(doneRate.due)}`
+      : `${doneRate.done} of ${doneRate.due} due days`;
     return card({className: "detail-stats", gem: habit.colour},
       el("div", {class: "detail-rate"},
-        ring({fraction: completion.rate || 0, size: 96, stroke: 8, gem: habit.colour, label: rateText,
+        ring({fraction: doneRate.rate || 0, size: 96, stroke: 8, gem: habit.colour, label: rateText,
           centre: el("span", {class: "detail-rate-number num"}, percent === null ? "–" : String(percent),
             percent === null ? null : el("small", {}, "%"))}),
-        el("p", {class: "detail-rate-text"}, completion.due ? shortText : rateText)),
+        el("p", {class: "detail-rate-text"}, doneRate.due ? shortText : rateText)),
       el("dl", {class: "detail-streaks"},
         streakStat("flame", "Current streak", streak.current, plural(streak.current), "is-current"),
         streakStat("trophy", "Best streak", streak.best, plural(streak.best), "is-best")));
@@ -307,7 +307,7 @@
   }
 
   function logButton(row) {
-    return button({label: `Log ${row.unit}`, icon: "plus", variant: row.done ? "secondary" : "primary", className: "detail-day-action",
+    return button({label: `Add ${row.unit}`, icon: "plus", variant: row.done ? "secondary" : "primary", className: "detail-day-action",
       attrs: {style: App.ui.gemStyle(row.colour), dataset: {key: "day-action"}},
       onclick: () => App.entries.record(row)});
   }

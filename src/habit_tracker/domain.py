@@ -416,7 +416,7 @@ class Tracker:
             day += timedelta(days=1)
         return max(best, self.current_streak(name, today))
 
-    def recent_completion(self, name: str, today: date, due_days: int = 30) -> tuple[int, int]:
+    def recent_done(self, name: str, today: date, due_days: int = 30) -> tuple[int, int]:
         """How many of the Habit's last `due_days` due Days were Done: (done, due).
 
         Days it wasn't due (Archived ones too) don't count. Today is still under way, so it

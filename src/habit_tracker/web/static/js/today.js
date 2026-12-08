@@ -4,7 +4,7 @@
 //
 //   App.today.card(row)      one Habit card (also used by Insights' Day view); a row with `day` acts on that Day
 //   App.today.cards(rows)    a list of cards
-//   App.today.actions(row)   the ⋯ menu items for a card (Log entry, View entries, Edit, Archive, Delete)
+//   App.today.actions(row)   the ⋯ menu items for a card (Add entry, View entries, Edit, Archive, Delete)
 //   App.today.allDone(report)  the bloom, when the server's report says every due Habit is Done
 //   App.today.draw(report)   the hero and cards for a report (Insights' Day view draws a past Day with it)
 //   App.today.patch(from, to), App.today.keepFocus(panel, redraw)   the keyed in-place redraw
@@ -176,7 +176,7 @@
   function actions(row) {
     const items = [];
     if (row.measured) {
-      items.push({label: "Log entry", icon: "plus", run: () => App.entries.record(row)});
+      items.push({label: "Add entry", icon: "plus", run: () => App.entries.record(row)});
       items.push({label: "View entries", icon: "list-checks", run: () => App.entries.list(row, row.day)});
     }
     items.push({label: "Edit", icon: "pencil", run: () => App.habits.editNamed(row)});

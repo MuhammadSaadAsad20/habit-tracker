@@ -1,5 +1,5 @@
 /* Habit detail (js/habit-detail.js): a pushed screen in the Habit's own gem.
-   .detail-head (icon, name, Schedule) · .detail-stats (completion ring, Streaks) · .detail-heatmap
+   .detail-head (icon, name, Schedule) · .detail-stats (done-rate ring, Streaks) · .detail-heatmap
    (12 Weeks of .heat-cell, status by shape as well as colour) · .detail-day (the picked Day, its
    progress, action and Entries) · .detail-manage (Edit, Archive/Restore, Delete). */
 
@@ -61,7 +61,7 @@
   font-weight: var(--weight-medium);
 }
 
-/* Stats: the completion ring beside the two Streaks. */
+/* Stats: the done-rate ring beside the two Streaks. */
 .detail-stats {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
