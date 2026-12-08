@@ -55,8 +55,6 @@ def get_month(request: Request, context: Context):
         had_habits_before = any(
             session.storage.settings_on(habit_id, last_of_previous) is not None
             for habit_id, _name in session.storage.habits())
-    for counts in day_counts:
-        counts["status"] = _status(counts)
     past = [counts for counts in day_counts if not counts["future"]]
     done = sum(counts["done"] for counts in past)
     due = sum(counts["due"] for counts in past)
@@ -101,14 +99,14 @@ def _status(counts: dict) -> str:
 
 
 def _day_counts(session: Session, day: date, today: date) -> dict:
-    """One Day in the week strip: how many due Habits were Done out of how many were due."""
+    """One Day in the week strip or the month: how many due Habits were Done out of how many were due."""
     future = day > today
     done = due = None
     if not future:
         report = session.tracker.daily_report(day, today)
         due = len(report.due)
         done = sum(line.done for line in report.due)
-    return {
+    counts = {
         "day": day.isoformat(),
         "letter": f"{day:%a}"[0],
         "number": day.day,
@@ -117,6 +115,8 @@ def _day_counts(session: Session, day: date, today: date) -> dict:
         "future": future,
         "is_today": day == today,
     }
+    counts["status"] = _status(counts)
+    return counts
 
 
 def _label(start: date, end: date) -> str:

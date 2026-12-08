@@ -111,3 +111,15 @@ def test_backfilling_from_the_day_view_keeps_the_domains_rules_in_app_wording(we
     assert _counts(web.get("/api/month").json, "2027-01-06") == (1, 2, "partial")
     for message in (before.json["error"], future.json["error"], done.json["message"]):
         assert not re.search(r"\d{4}-\d{2}-\d{2}|#\d", message)
+
+
+def test_the_week_strip_shows_the_same_status_as_the_month(web, cli, clock):
+    cli("add Meditate")
+    cli("checkin Meditate")
+    clock.now = THURSDAY
+
+    week = web.get("/api/week").json["days"]
+    month = {day["day"]: day for day in web.get("/api/month").json["days"]}
+
+    assert [day["status"] for day in week] == ["full", "none", "none", "none", "future", "future", "future"]
+    assert all(day["status"] == month[day["day"]]["status"] for day in week)
