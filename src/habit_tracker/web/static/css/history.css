@@ -182,7 +182,7 @@
 /* Month totals ----------------------------------------------------------------------------------- */
 
 .month-totals { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); padding: var(--space-4); }
-.month-totals.is-empty { justify-content: center; }
+.month-totals.is-empty { flex-direction: column; justify-content: center; gap: var(--space-3); text-align: center; }
 .month-totals p { margin: 0; }
 .totals-text { flex: 1; min-width: 0; }
 .totals-lead { font-weight: var(--weight-medium); line-height: 1.35; }

@@ -66,8 +66,11 @@
       el("div", {class: "insights-sticky", "data-key": "sticky"}, strip(week, null)),
       calendar(month),
       totals(month),
-      el("p", {class: "insights-tip muted", "data-key": "tip"},
-        icon("pen-line", {size: "sm"}), el("span", {}, "Tap a Day to fill in what you missed.")));
+      // The backfill tip only once something was due: with no Habits there is nothing to fill in.
+      month.totals.tracked_days || month.previous
+        ? el("p", {class: "insights-tip muted", "data-key": "tip"},
+          icon("pen-line", {size: "sm"}), el("span", {}, "Tap a Day to fill in what you missed."))
+        : null);
   }
 
   function calendar(month) {
@@ -119,6 +122,12 @@
   function totals(month) {
     const {percent, perfect_days: perfect, tracked_days: tracked} = month.totals;
     const when = month.next ? month.label.split(" ")[0] : "this month";
+    if (percent === null && !month.previous && !month.next) {
+      // No Habit has ever been due: point at the one thing that fills this screen in.
+      return el("section", {class: "month-totals glass-card is-empty", "data-key": "totals"},
+        el("p", {class: "muted"}, "Add a Habit and each Day lights up here as you keep it."),
+        App.ui.button({label: "Add a habit", icon: "plus", variant: "primary", onclick: () => App.habits.add()}));
+    }
     if (percent === null) {
       return el("section", {class: "month-totals glass-card is-empty", "data-key": "totals"},
         el("p", {class: "muted"}, `Nothing was due ${month.next ? `in ${when}` : "this month yet"}.`));
