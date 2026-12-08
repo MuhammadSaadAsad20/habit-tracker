@@ -85,8 +85,15 @@ class Session:
         """The id of the Habit named `name` (any case); an unknown name gets the domain's message."""
         return self.storage.find_habit(self.tracker.habit_name(name)).id
 
-    def habit_at(self, habit_id: str) -> Habit:
-        """The Habit a URL's `<habit_id>` names; NotFound (a 404) when there is none."""
+    def habit_sent(self, habit_id) -> Habit:
+        """The Habit a body's or query's `habit_id` names: refused (400) when none is sent,
+        NotFound (404) when there is no such Habit."""
+        if habit_id is None:
+            raise HabitError("Say which Habit: send its habit_id.")
+        return self.habit_at(habit_id)
+
+    def habit_at(self, habit_id) -> Habit:
+        """The Habit a URL's `<habit_id>` (or a sent id) names; NotFound (a 404) when there is none."""
         number = parse_id(habit_id)
         habit = self.storage.habit_by_id(number) if number is not None else None
         if habit is None:

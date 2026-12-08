@@ -27,7 +27,7 @@
       habit: row,
       chips: left > 0 ? [{label: `${format(left)} to goal`, value: format(left)}] : [],
       submit: async (amount) => {
-        const result = await App.api.post("/api/entries", {habit: row.name, amount, day: row.day});
+        const result = await App.api.post("/api/entries", {habit_id: row.id, amount, day: row.day});
         if (App.today.seeHint) App.today.seeHint();
         await refresh(row, result.report);
         App.ui.toast(result.message, {action: {label: "Undo", run: () => undo(row, result.entry_id)}});
@@ -62,7 +62,7 @@
     const draw = async () => {
       let found;
       try {
-        found = await App.api.get(`/api/entries?habit=${encodeURIComponent(row.name)}${day ? `&day=${day}` : ""}`);
+        found = await App.api.get(`/api/entries?habit_id=${row.id}${day ? `&day=${day}` : ""}`);
       } catch (err) {
         App.ui.error(err);
         sheet.close();
@@ -126,7 +126,7 @@
   async function refresh(row, report = null) {
     const findCard = () => {
       const panel = App.panel(App.current);
-      return panel && [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habit === row.name);
+      return panel && [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habitId === String(row.id));
     };
     const wasDone = findCard()?.classList.contains("is-done");
     await App.reload();

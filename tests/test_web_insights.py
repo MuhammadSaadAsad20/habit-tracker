@@ -8,7 +8,7 @@ Day view words them.
 import re
 from datetime import datetime
 
-from web_helpers import cli, clock, db_path, web  # noqa: F401  (pytest fixtures)
+from web_helpers import cli, clock, db_path, habit_id, web  # noqa: F401  (pytest fixtures)
 
 THURSDAY = datetime(2027, 1, 7, 9, 0)
 
@@ -102,9 +102,9 @@ def test_backfilling_from_the_day_view_keeps_the_domains_rules_in_app_wording(we
     cli("add Read --unit pages")
     clock.now = THURSDAY
 
-    before = web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-04"})
-    future = web.post("/api/entries", json={"habit": "Read", "amount": 3, "day": "2027-01-08"})
-    done = web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-06"})
+    before = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-04"})
+    future = web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 3, "day": "2027-01-08"})
+    done = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-06"})
 
     assert before.json == {"error": "Mon 4 Jan is before Meditate was created."}
     assert future.json == {"error": "Fri 8 Jan is in the future."}

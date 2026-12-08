@@ -20,7 +20,7 @@
 //
 //   App.ui.toast("Updated Stretch")           one toast at a time; the newest replaces the last
 //   App.ui.toast("Removed 15 pages", {action: {label: "Undo", run}})   lasts 10s; paused while touched or focused
-//   App.ui.error(err)                          an error toast (with Restore when err.archivedHabit is set)
+//   App.ui.error(err)                          an error toast (with Restore when err.archivedHabitId is set)
 //
 //   App.ui.numberPad({title, unit, habit, chips: [{label, value}], submit: async (text) => {...}})
 //     a sheet with a keypad; a rejected submit keeps it open and shakes
@@ -301,8 +301,8 @@
 
   function error(err) {
     const message = err && err.message ? err.message : String(err);
-    const name = err && err.archivedHabit;
-    const action = name ? {label: "Restore", run: () => App.habits.restore(name)} : null;
+    const id = err && err.archivedHabitId;
+    const action = id ? {label: "Restore", run: () => App.habits.restore({id})} : null;
     return toast(message, {error: true, action});
   }
 

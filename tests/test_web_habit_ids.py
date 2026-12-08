@@ -63,3 +63,68 @@ def test_unknown_ids_give_404(web):
         assert response.status == 404, response.json
         assert response.json == {"error": "No such Habit."}
     assert _listed(web, "Read")["unit"] is None
+
+
+def test_check_ins_and_entries_name_their_habit_by_id(web):
+    web.post("/api/habits", json={"name": "Push/pull day"})
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+
+    checked = web.post("/api/checkin", json={"habit_id": 1})
+    recorded = web.post("/api/entries", json={"habit_id": 2, "amount": 12})
+    listing = web.get("/api/entries?habit_id=2").json
+
+    assert checked.json["message"] == "Push/pull day done · today"
+    assert recorded.json["message"] == "Recorded 12 pages for Read · today"
+    assert (listing["habit"], listing["habit_id"], len(listing["entries"])) == ("Read", 2, 1)
+    assert web.post("/api/uncheck", json={"habit_id": 1}).json["message"] == "Push/pull day unchecked · today"
+
+
+def test_names_no_longer_say_which_habit_a_record_is_for(web):
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+
+    for response in (
+        web.post("/api/checkin", json={"habit": "Read"}),
+        web.post("/api/uncheck", json={"habit": "Read"}),
+        web.post("/api/entries", json={"habit": "Read", "amount": 5}),
+        web.get("/api/entries?habit=Read"),
+    ):
+        assert response.status == 400, response.json
+        assert response.json == {"error": "Say which Habit: send its habit_id."}
+    assert web.get("/api/report").json["due"][0]["total"] == 0
+
+
+def test_records_for_an_unknown_habit_id_give_404(web):
+    for response in (
+        web.post("/api/checkin", json={"habit_id": 7}),
+        web.post("/api/uncheck", json={"habit_id": "7"}),
+        web.post("/api/entries", json={"habit_id": 7, "amount": 5}),
+        web.get("/api/entries?habit_id=7"),
+        web.post("/api/checkin", json={"habit_id": True}),
+        web.post("/api/checkin", json={"habit_id": "Read"}),
+    ):
+        assert response.status == 404, response.json
+        assert response.json == {"error": "No such Habit."}
+
+
+def test_an_entrys_undo_puts_it_back_by_habit_id(web):
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+    entry_id = web.post("/api/entries", json={"habit_id": 1, "amount": 12}).json["entry_id"]
+    web.patch("/api/habits/1", json={"name": "Read books"})  # A rename doesn't lose the Undo.
+
+    removed = web.delete(f"/api/entries/{entry_id}").json
+
+    assert removed["restore"]["habit_id"] == 1
+    assert "habit" not in removed["restore"]
+    assert web.post("/api/entries", json=removed["restore"]).status == 200
+    assert web.get("/api/report").json["due"][0]["total"] == 12
+
+
+def test_a_refused_record_for_an_archived_habit_carries_its_id_for_restore(web):
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+    web.post("/api/habits/1/archive")
+
+    for response in (web.post("/api/checkin", json={"habit_id": 1}),
+                     web.post("/api/entries", json={"habit_id": 1, "amount": 5})):
+        assert response.status == 400
+        assert response.json["archived_habit_id"] == 1
+        assert "archived_habit" not in response.json

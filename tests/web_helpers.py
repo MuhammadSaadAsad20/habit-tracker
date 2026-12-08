@@ -11,7 +11,8 @@ Web test modules import the fixtures they use:
 defaults) and a raw `body=`. Requests come addressed to `Host: localhost`, and
 writes carry `Content-Type: application/json`, as the page's own requests do. Move time with
 `clock.now = datetime(...)`; `cli("checkin Read")` runs a `habit` command
-against the same database at the clock's time.
+against the same database at the clock's time. `habit_id(web, "Read")` is the id
+a check-in or Entry names its Habit by.
 """
 
 import io
@@ -103,6 +104,12 @@ class WebClient:
 
     def delete(self, url: str, json=None) -> Response:
         return self.request("DELETE", url, json)
+
+
+def habit_id(web: WebClient, name: str) -> int:
+    """The id GET /api/habits lists for the Habit named `name` (an Archived one too)."""
+    habits = web.get("/api/habits").json
+    return next(row["id"] for row in habits["active"] + habits["archived"] if row["name"] == name)
 
 
 @pytest.fixture

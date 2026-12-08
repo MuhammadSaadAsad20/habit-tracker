@@ -249,7 +249,7 @@
       row = [...report.due, ...report.not_due].find((one) => one.id === habit.id) || null;
       if (row && !isToday) row.day = day;
       if (row && row.measured) {
-        entries = await App.api.get(`/api/entries?habit=${encodeURIComponent(habit.name)}&day=${day}`);
+        entries = await App.api.get(`/api/entries?habit_id=${habit.id}&day=${day}`);
       }
     } catch (err) {
       App.ui.error(err);
@@ -331,7 +331,7 @@
     App.ui.buzz();
     const checking = !row.done;
     try {
-      const reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit: row.name, day: row.day});
+      const reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit_id: row.id, day: row.day});
       await App.reload();
       App.ui.toast(reply.message, checking
         ? {action: {label: "Undo", run: () => undoCheckIn(row)}}
@@ -345,7 +345,7 @@
 
   async function undoCheckIn(row) {
     try {
-      const reply = await App.api.post("/api/uncheck", {habit: row.name, day: row.day});
+      const reply = await App.api.post("/api/uncheck", {habit_id: row.id, day: row.day});
       await App.reload();
       App.ui.toast(reply.message);
     } catch (err) {

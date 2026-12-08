@@ -44,6 +44,19 @@ class DayEntries:
     rows: list[EntryRow]
 
 
+@dataclass(frozen=True)
+class FoundEntry:
+    """One Entry found by its id, with its Habit and the Unit in force on its Day."""
+
+    entry_id: int
+    habit_id: int
+    habit_name: str
+    day: date
+    time: str | None
+    quantity: float
+    unit: str | None
+
+
 class HabitError(Exception):
     """A user error, reported back as a one-line message."""
 
@@ -245,6 +258,17 @@ class Tracker:
             f"#{row.entry_id}  {row.time or '--:--'}  {row.quantity:g}{unit}"
             for row in found.rows
         ]
+
+    def entry(self, entry_id: int) -> FoundEntry | None:
+        """The Entry with this id, its Habit and its Unit that Day; None when there is none."""
+        stored = self._storage.entry(entry_id)
+        if stored is None:
+            return None
+        settings = self._storage.settings_on(stored.habit_id, stored.day)
+        return FoundEntry(
+            entry_id, stored.habit_id, self._storage.habit_by_id(stored.habit_id).name,
+            stored.day, stored.time, stored.quantity, settings.unit if settings else None,
+        )
 
     def remove_entry(self, entry_id: int) -> str:
         if not self._storage.remove_entry(entry_id):

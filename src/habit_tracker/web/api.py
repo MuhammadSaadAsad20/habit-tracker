@@ -3,7 +3,7 @@
 `make_app(db_path, clock)` builds it. API routes live in `habit_tracker.web.routes`,
 one module per feature, each with its own `routes = Routes()` table; this module
 only dispatches to them, turns a `HabitError` into a 400 `{"error": message}`
-(plus `"archived_habit": name` when a record was refused because that Habit is Archived)
+(plus `"archived_habit_id": id` when a record was refused because that Habit is Archived)
 and serves the files under `static/` (listed once at start-up) for every other GET.
 
 It also guards the door: it answers only its own host names, takes API writes only
@@ -104,8 +104,9 @@ def _api(request: Request, context: Context, environ, hosts) -> tuple[int, list[
         field = field_of(reply.payload["error"])
         if field:  # The Add / Edit dialog shows it under that field.
             reply.payload["field"] = field
-        if isinstance(error, ArchivedHabitError):  # The app's error toast offers Restore.
-            reply.payload["archived_habit"] = error.habit_name
+        if isinstance(error, ArchivedHabitError):  # The app's error toast offers Restore, by id.
+            with context.open() as session:
+                reply.payload["archived_habit_id"] = session.habit_id(error.habit_name)
     except NotFound as missing:
         reply = Reply(404, {"error": str(missing) or "Not found."})
     if isinstance(reply.payload, dict) and isinstance(reply.payload.get("message"), str):

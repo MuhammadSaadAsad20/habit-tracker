@@ -154,7 +154,7 @@
     const more = menuButton({label: `More for ${row.name}`, items: () => actions(rowOf(more) || row)});
     const node = glassCard({interactive: Boolean(href), glowing: false, gem: row.colour,
       className: `habit-card${row.done ? " is-done" : ""}${notDue ? " is-not-due" : ""}`,
-      attrs: {dataset: {habit: row.name, key: keyOf(row)}}},
+      attrs: {dataset: {habitId: row.id, key: keyOf(row)}}},
     glyph(row),
     el("div", {class: "habit-body"},
       el("h3", {class: "habit-name"},
@@ -208,7 +208,7 @@
     cardNode.classList.toggle("is-done", checking);  // look done at once; the reply confirms it
     let reply;
     try {
-      reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit: row.name, day: row.day});
+      reply = await App.api.post(checking ? "/api/checkin" : "/api/uncheck", {habit_id: row.id, day: row.day});
     } catch (err) {
       cardNode.classList.toggle("is-done", !checking);
       button.removeAttribute("aria-busy");
@@ -218,7 +218,7 @@
     button.removeAttribute("aria-busy");
     if (checking) seeHint();
     if (App.current === "today") settle(panel, reply.report, row);
-    else await App.history.settle(row.name);  // Insights redraws its Day
+    else await App.history.settle(row.id);  // Insights redraws its Day
     App.ui.toast(reply.message, {action: {label: "Undo", run: () => undoToggle(row, checking)}});
     if (checking) allDone(reply.report);
   }
@@ -226,9 +226,9 @@
   // The toast's Undo: the opposite tap, on the same Day.
   async function undoToggle(row, checked) {
     try {
-      const reply = await App.api.post(checked ? "/api/uncheck" : "/api/checkin", {habit: row.name, day: row.day});
+      const reply = await App.api.post(checked ? "/api/uncheck" : "/api/checkin", {habit_id: row.id, day: row.day});
       if (App.current === "today") settle(App.panel("today"), reply.report, row);
-      else await App.history.settle(row.name);
+      else await App.history.settle(row.id);
       App.ui.toast(reply.message);
     } catch (err) {
       App.ui.error(err);

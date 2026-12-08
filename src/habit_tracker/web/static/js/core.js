@@ -1,7 +1,7 @@
 // core: the App namespace and the JSON API client. Screens and the router live in js/router.js.
 //
 // App.api.get/post/patch/delete(path, body) resolve to the JSON reply, or reject
-// with an Error whose message is the server's {"error": ...} text; `archivedHabit` is set when
+// with an Error whose message is the server's {"error": ...} text; `archivedHabitId` is set when
 // a record was refused because that Habit is Archived (App.ui.error then offers Restore), and
 // `field` names the Add / Edit form field a refusal is about ("name", "weekdays", ...), when it is one.
 // App.api.busy() is true while any request is in flight (the router never reloads then).
@@ -41,7 +41,7 @@
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       const error = new Error(data.error || `Something went wrong (${response.status}).`);
-      error.archivedHabit = data.archived_habit || null;
+      error.archivedHabitId = data.archived_habit_id || null;
       error.field = data.field || null;  // the Add / Edit form field a refusal is about
       throw error;
     }
