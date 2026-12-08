@@ -72,9 +72,17 @@ HABIT_ICONS = (
 )
 _ICON_EMOJI = {name: emoji for name, _, emoji in HABIT_ICONS}
 
-# Name words (matched at the start of a word, ignoring case), with the icon and gem that
-# suit them. The first rule a name matches wins, so activities come before times of day.
-KEYWORD_LOOKS = (
+
+class KeywordLook(NamedTuple):
+    """Name words (matched at the start of a word, ignoring case), with the icon and gem that suit them."""
+
+    stems: tuple[str, ...]
+    icon: str
+    gem: str
+
+
+# The first rule a name matches wins, so activities come before times of day.
+KEYWORD_LOOKS = tuple(KeywordLook(*rule) for rule in (
     (("read", "book", "page", "chapter", "novel"), "book-open", "Sapphire"),
     (("run", "jog", "walk", "step", "hike"), "footprints", "Amber"),
     (("cycl", "bike", "ride", "spin"), "person-cycling", "Topaz"),
@@ -97,66 +105,10 @@ KEYWORD_LOOKS = (
     (("plan", "goal", "focus"), "target", "Ruby"),
     (("wake", "morning", "early"), "sunrise", "Topaz"),
     (("night", "evening"), "moon", "Amethyst"),
-)
+))
 
 # Icons for names no keyword suits, picked by id (gems likewise, in GEMS order).
 FALLBACK_ICONS = ("sparkles", "star", "target", "flame", "leaf", "heart", "sun", "award")
-
-# What the emoji picker offers, in labelled groups (for screens still drawing emoji).
-PICKER_EMOJIS = (
-    ("Move", ("🏃", "🚶", "🚴", "🏊", "🧘", "🤸", "💪", "🏋️", "⚽", "🎾", "🥾", "🧗")),
-    ("Health", ("💧", "🍎", "🥗", "🥦", "💊", "🦷", "😴", "🛌", "🚭", "🍵", "🧴", "❤️")),
-    ("Mind", ("📚", "✍️", "📝", "🧠", "🎓", "🗣️", "🧩", "🙏", "📵", "🌞", "🌙", "😊")),
-    ("Make", ("🎨", "🎵", "🎸", "🎹", "📷", "🧶", "🍳", "💻", "🌱", "🪴", "🧹", "🧺")),
-    ("Life", ("🎯", "💰", "📞", "💌", "🐶", "🐱", "👪", "🤝", "📅", "⏰", "⭐", "✨")),
-)
-
-# Name words (matched at the start of a word, ignoring case) and the emojis that suit them.
-SUGGESTIONS = (
-    (("run", "jog"), "🏃"),
-    (("walk", "steps", "hike"), "🚶"),
-    (("cycl", "bike", "ride"), "🚴"),
-    (("swim",), "🏊"),
-    (("medit", "yoga", "breath", "calm"), "🧘"),
-    (("stretch",), "🤸"),
-    (("gym", "lift", "push", "workout", "exercis", "train", "plank", "squat"), "💪"),
-    (("water", "drink", "hydrat"), "💧"),
-    (("fruit", "eat", "veg", "apple"), "🍎"),
-    (("salad", "meal", "cook"), "🥗"),
-    (("vitamin", "pill", "medic", "tablet"), "💊"),
-    (("floss", "teeth", "tooth", "brush"), "🦷"),
-    (("sleep", "bed", "nap"), "😴"),
-    (("smok",), "🚭"),
-    (("tea",), "🍵"),
-    (("read", "book", "page", "chapter"), "📚"),
-    (("writ", "journal", "diary", "blog"), "✍️"),
-    (("study", "learn", "course", "lesson", "homework"), "🎓"),
-    (("language", "spanish", "french", "german", "duolingo", "word"), "🗣️"),
-    (("pray", "grat", "thank"), "🙏"),
-    (("phone", "screen", "social"), "📵"),
-    (("draw", "paint", "sketch", "art"), "🎨"),
-    (("music", "sing", "song", "piano", "practis", "practic"), "🎵"),
-    (("guitar",), "🎸"),
-    (("photo",), "📷"),
-    (("knit", "crochet", "sew"), "🧶"),
-    (("code", "coding", "program"), "💻"),
-    (("plant", "garden"), "🪴"),
-    (("clean", "tidy", "chore", "dish"), "🧹"),
-    (("laundry",), "🧺"),
-    (("save", "saving", "budget", "money", "spend"), "💰"),
-    (("call", "mum", "mom", "dad", "family", "friend"), "📞"),
-    (("dog", "walkies"), "🐶"),
-    (("cat",), "🐱"),
-    (("plan", "goal", "focus"), "🎯"),
-    (("wake", "morning", "early"), "⏰"),
-)
-
-# The Schedule picker's segments, in order, with an icon each.
-SCHEDULE_ICONS = {
-    ScheduleChoice.EVERY_DAY: "🌞",
-    ScheduleChoice.ON_THESE_WEEKDAYS: "📅",
-    ScheduleChoice.WEEKLY_TARGET: "🎯",
-}
 
 _COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -173,7 +125,7 @@ def automatic_look(name: str, habit_id: int) -> tuple[str, str]:
     else picked by its id."""
     rule = _keyword_rule(name)
     if rule:
-        return rule[1], _GEM_COLOUR[rule[2]]
+        return rule.icon, _GEM_COLOUR[rule.gem]
     return FALLBACK_ICONS[(habit_id - 1) % len(FALLBACK_ICONS)], GEMS[(habit_id - 1) % len(GEMS)][1]
 
 
@@ -184,16 +136,6 @@ def look_of(storage: Storage, habit_id: int, name: str) -> Look:
     colour = chosen.colour or auto_colour
     icon = chosen.icon or auto_icon
     return Look(colour, _GEM_NAME.get(colour), icon, chosen.emoji or _ICON_EMOJI.get(icon, "✨"))
-
-
-def suggested_emojis(name: str) -> list[str]:
-    """Emojis that suit a Habit's name, best first; none when nothing in the name is recognised."""
-    words = _words(name)
-    found = []
-    for stems, emoji in SUGGESTIONS:
-        if emoji not in found and any(word.startswith(stem) for word in words for stem in stems):
-            found.append(emoji)
-    return found
 
 
 def picked_look(sent: dict) -> ChosenLook:
@@ -227,8 +169,7 @@ def picker_choices(name: str = "") -> dict:
     """What the add and edit sheets' pickers offer, with what suits `name`.
 
     Each Schedule says which of its details the sheet shows: the weekday chips or the
-    Weekly target stepper, so the page needn't know the choices itself. `colours` is
-    `gems` again, in the shape the emoji-era sheet reads.
+    Weekly target stepper, so the page needn't know the choices itself.
     """
     rule = _keyword_rule(name)
     return {
@@ -236,19 +177,15 @@ def picker_choices(name: str = "") -> dict:
             {
                 "value": choice.name,
                 "label": choice.value,
-                "icon": icon,
                 "shows_weekdays": choice is ScheduleChoice.ON_THESE_WEEKDAYS,
                 "shows_weekly_target": choice is ScheduleChoice.WEEKLY_TARGET,
             }
-            for choice, icon in SCHEDULE_ICONS.items()
+            for choice in ScheduleChoice
         ],
         "gems": [{"name": gem, "colour": colour} for gem, colour in GEMS],
-        "colours": [{"colour": colour, "name": gem} for gem, colour in GEMS],
         "icons": [{"name": icon, "label": label} for icon, label, _ in HABIT_ICONS],
-        "suggested_icon": rule[1] if rule else None,
-        "suggested_gem": _GEM_COLOUR[rule[2]] if rule else None,
-        "emoji_groups": [{"label": label, "emojis": list(emojis)} for label, emojis in PICKER_EMOJIS],
-        "suggested": suggested_emojis(name),
+        "suggested_icon": rule.icon if rule else None,
+        "suggested_gem": _GEM_COLOUR[rule.gem] if rule else None,
     }
 
 
@@ -256,11 +193,11 @@ def _words(name: str) -> list[str]:
     return re.findall(r"\w+", name.casefold())
 
 
-def _keyword_rule(name: str):
+def _keyword_rule(name: str) -> KeywordLook | None:
     """The first KEYWORD_LOOKS rule a word of the name starts with, or None."""
     words = _words(name)
     return next((rule for rule in KEYWORD_LOOKS
-                 if any(word.startswith(stem) for word in words for stem in rule[0])), None)
+                 if any(word.startswith(stem) for word in words for stem in rule.stems)), None)
 
 
 def _picked_colour(colour) -> str | None:
