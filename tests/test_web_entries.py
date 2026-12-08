@@ -68,6 +68,7 @@ def test_listing_a_days_entries_gives_their_ids_times_and_amounts(web, cli, cloc
     assert listing.json == {
         "habit": "Read",
         "day": "2027-01-04",
+        "day_label": "today",
         "unit": "pages",
         "entries": [
             {"id": first, "time": "09:00", "amount": 12, "text": "12 pages"},
@@ -109,7 +110,7 @@ def test_removing_an_entry_by_its_id_undoes_it(web, cli):
 
     response = web.delete(f"/api/entries/{oops}")
 
-    assert (response.status, response.json) == (200, {"message": "Removed 100 pages from Read"})
+    assert (response.status, response.json["message"]) == (200, "Removed 100 pages from Read")
     assert _card(web, "Read")["progress"] == "12/20 pages"
     assert [row["id"] for row in web.get("/api/entries?habit=Read").json["entries"]] == [keep]
 
@@ -147,3 +148,52 @@ def test_recording_for_an_unknown_habit_gives_the_domains_message(web):
     response = web.post("/api/entries", json={"habit": "Nope", "amount": "3"})
 
     assert (response.status, response.json) == (400, {"error": "No Habit named Nope."})
+
+
+def test_undoing_a_removal_restores_the_entry_on_its_own_day_and_time(web, cli, clock):
+    cli("add Read --unit pages --goal 20")
+    clock.now = clock.now.replace(hour=7, minute=15)
+    early = web.post("/api/entries", json={"habit": "Read", "amount": "12"}).json["entry_id"]
+    clock.now = clock.now.replace(day=6, hour=20, minute=5)  # Two Days later, in the evening.
+
+    removed = web.delete(f"/api/entries/{early}").json
+    restored = web.post("/api/entries", json=removed["restore"])
+
+    assert removed["restore"] == {"habit": "Read", "amount": 12, "day": "2027-01-04", "time": "07:15"}
+    assert restored.status == 200
+    assert restored.json["message"] == "Recorded 12 pages for Read · Mon 4 Jan"
+    entries = web.get("/api/entries?habit=Read&day=2027-01-04").json["entries"]
+    assert [(row["time"], row["text"]) for row in entries] == [("07:15", "12 pages")]
+    assert web.get("/api/entries?habit=Read&day=2027-01-06").json["entries"] == []
+
+
+def test_undoing_the_removal_of_a_backfilled_entry_keeps_it_without_a_time(web, cli, clock):
+    cli("add Run --unit km")
+    clock.now = clock.now.replace(day=5)
+    cli("log Run 4 --day 2027-01-04")
+    entry = web.get("/api/entries?habit=Run&day=2027-01-04").json["entries"][0]["id"]
+
+    removed = web.delete(f"/api/entries/{entry}").json
+    web.post("/api/entries", json=removed["restore"])
+
+    assert removed["restore"]["time"] is None
+    entries = web.get("/api/entries?habit=Run&day=2027-01-04").json["entries"]
+    assert [(row["time"], row["text"]) for row in entries] == [(None, "4 km")]
+
+
+def test_a_listing_names_its_day_in_app_wording(web, cli, clock):
+    cli("add Run --unit km")
+    clock.now = clock.now.replace(day=6)
+
+    labels = [web.get(f"/api/entries?habit=Run&day=2027-01-0{day}").json["day_label"] for day in (6, 5, 4)]
+
+    assert labels == ["today", "yesterday", "Mon 4 Jan"]
+
+
+def test_an_entry_time_that_is_not_a_time_is_refused(web, cli):
+    cli("add Read --unit pages")
+
+    response = web.post("/api/entries", json={"habit": "Read", "amount": 3, "time": "25:99"})
+
+    assert (response.status, response.json) == (400, {"error": "'25:99' is not a time; use HH:MM."})
+    assert web.get("/api/entries?habit=Read").json["entries"] == []

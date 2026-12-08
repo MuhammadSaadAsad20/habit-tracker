@@ -345,7 +345,7 @@
     }
   }
 
-  // A measured Day's Entries: remove at once, with Undo in the toast (it records the amount again).
+  // A measured Day's Entries: remove at once, with Undo in the toast (it puts the Entry back as it was).
   function entryList(view, row, found) {
     if (!found.entries.length) {
       return el("p", {class: "detail-entries-empty"}, row.day ? "No entries that day." : "No entries yet today.");
@@ -367,16 +367,17 @@
     try {
       const reply = await App.api.delete(`/api/entries/${entry.id}`);
       await App.reload();
-      App.ui.toast(reply.message, {action: {label: "Undo", run: () => restoreEntry(row, entry)}});
+      App.ui.toast(reply.message, {action: {label: "Undo", run: () => restoreEntry(reply.restore)}});
     } catch (err) {
       node.disabled = false;
       App.ui.error(err);
     }
   }
 
-  async function restoreEntry(row, entry) {
+  // Undo puts the Entry back on its own Day at its own time (DELETE's `restore`).
+  async function restoreEntry(restore) {
     try {
-      const reply = await App.api.post("/api/entries", {habit: row.name, amount: String(entry.amount), day: row.day});
+      const reply = await App.api.post("/api/entries", restore);
       await App.reload();
       App.ui.toast(reply.message);
     } catch (err) {
