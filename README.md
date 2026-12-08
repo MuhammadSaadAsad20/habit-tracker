@@ -17,6 +17,16 @@ Not due
 
 Python 3.11+, standard library only. Data is kept in a local SQLite file.
 
+## Try it online
+
+**[muhammadsaadasad20.github.io/habit-tracker](https://muhammadsaadasad20.github.io/habit-tracker/)**:
+open it on any phone or computer and start adding habits. Nothing to install,
+no account. Share the link with anyone; each person gets their own habits.
+
+On a phone, add it to your home screen (Safari: Share, then *Add to Home
+Screen*; Chrome: menu, then *Add to Home screen*) and it opens full screen like
+an app.
+
 ## Install
 
 ```sh
@@ -144,6 +154,33 @@ What it does to stay safe on a home network:
 
 It is plain HTTP and meant for your own network, not the internet.
 
+## The online version
+
+The link above runs the very same Python code, in your browser instead of on a
+server. [Pyodide](https://pyodide.org) (Python compiled to WebAssembly) loads
+this package and runs the web app's API right there, and your database is kept
+in the browser's own storage (IndexedDB).
+
+- **Private:** your habits never leave your device. There is no server
+  holding anyone's data, so nobody else (not even the site's owner) can see
+  them.
+- **Per device and per browser:** the habits on your phone and on your laptop
+  are separate, and the online version doesn't share data with `habit` or
+  `habit-web` on your PC.
+- **Clearing the browser's site data deletes your habits.** The app asks the
+  browser to keep its storage, but browsers may still clear it.
+- **First visit:** Python downloads once (a few MB from the jsDelivr CDN), so the
+  first load takes a few seconds; after that the browser caches it.
+
+It is published by [a GitHub Actions workflow](.github/workflows/pages.yml): every
+push to `main` runs the tests, builds the site with `python tools/build_site.py
+_site` and deploys it to GitHub Pages. To try a build locally:
+
+```sh
+python tools/build_site.py _site/habit-tracker
+python -m http.server 8000 --directory _site       # then open http://localhost:8000/habit-tracker/
+```
+
 ## How streaks work
 
 - **Daily and weekday habits:** the streak counts consecutive due days that
@@ -193,4 +230,5 @@ rules for due, done and streaks) and `storage.py` (SQLite). The web app is
 `web/static/` (plain HTML, CSS and JavaScript, no build step); its redesign
 went through the same flow in
 [.scratch/habit-tracker-premium-web/](.scratch/habit-tracker-premium-web/).
-`tools/` holds the scripts that build the icon sprite and the app icons.
+`tools/` holds the scripts that build the icon sprite, the app icons and the
+published site (`build_site.py`, with its in-browser loader in `tools/site/`).
