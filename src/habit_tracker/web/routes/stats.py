@@ -3,7 +3,9 @@
 Computed from the domain's rules (Done, due, Archived), so they agree with the Daily Report:
 
     {"streak": {"current": 4, "best": 9, "in_weeks": false},
-     "completion": {"done": 24, "due": 30, "rate": 0.8},      # the last 30 due Days; rate null with none
+     "completion": {"done": 24, "due": 30, "rate": 0.8, "in_weeks": false},
+                   # the last 30 due Days (rate null with none); for a Weekly target, in_weeks is true
+                   # and done/due are Weeks met out of the last 4 Weeks judged
      "heatmap": {"start": "2026-09-14", "end": "2026-12-06", "today": "2026-12-02",
                  "days": [{"day": "2026-09-14", "status": "done", "label": "Mon 14 Sep: Done"}, ...]}}
 
@@ -21,6 +23,10 @@ routes = Routes()
 
 COMPLETION_DAYS = 30
 """The completion rate covers this many of the latest due Days."""
+
+COMPLETION_WEEKS = 4
+"""For a Weekly target it covers this many of the latest Weeks instead (about the same 30 Days):
+a rate of Days would read low, since a Weekly target leaves Days undone by design."""
 
 HEATMAP_WEEKS = 12
 
@@ -50,11 +56,14 @@ def habit_stats(request: Request, context: Context):
             "best": tracker.best_streak(habit.name, today),
             "in_weeks": settings.is_weekly,
         }
-        done, due = tracker.recent_completion(habit.name, today, COMPLETION_DAYS)
+        if settings.is_weekly:
+            done, due = tracker.recent_weeks_met(habit.name, today, COMPLETION_WEEKS)
+        else:
+            done, due = tracker.recent_completion(habit.name, today, COMPLETION_DAYS)
         heatmap_days = [_heatmap_day(day, tracker.day_status(habit.name, day, today)) for day in days]
     return {
         "streak": streak,
-        "completion": {"done": done, "due": due, "rate": done / due if due else None},
+        "completion": {"done": done, "due": due, "rate": done / due if due else None, "in_weeks": settings.is_weekly},
         "heatmap": {
             "start": days[0].isoformat(),
             "end": days[-1].isoformat(),

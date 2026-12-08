@@ -112,15 +112,23 @@
     const unit = streak.in_weeks ? "week" : "day";
     const plural = (n) => `${unit}${n === 1 ? "" : "s"}`;
     const percent = completion.rate === null ? null : Math.round(completion.rate * 100);
-    const rateText = completion.due
-      ? `Done on ${completion.done} of the last ${completion.due} due ${completion.due === 1 ? "day" : "days"}`
-      : "No due days yet";
+    // A Weekly target is rated by Weeks that met it; rating its Days would read low by design.
+    const span = completion.in_weeks ? "week" : "day";
+    const spans = (n) => `${span}${n === 1 ? "" : "s"}`;
+    const rateText = !completion.due
+      ? (completion.in_weeks ? "No finished weeks yet" : "No due days yet")
+      : completion.in_weeks
+        ? `Target met in ${completion.done} of the last ${completion.due} ${spans(completion.due)}`
+        : `Done on ${completion.done} of the last ${completion.due} due ${spans(completion.due)}`;
+    const shortText = completion.in_weeks
+      ? `Target met ${completion.done} of ${completion.due} ${spans(completion.due)}`
+      : `${completion.done} of ${completion.due} due days`;
     return card({className: "detail-stats", gem: habit.colour},
       el("div", {class: "detail-rate"},
         ring({fraction: completion.rate || 0, size: 96, stroke: 8, gem: habit.colour, label: rateText,
           centre: el("span", {class: "detail-rate-number num"}, percent === null ? "–" : String(percent),
             percent === null ? null : el("small", {}, "%"))}),
-        el("p", {class: "detail-rate-text"}, completion.due ? `${completion.done} of ${completion.due} due days` : rateText)),
+        el("p", {class: "detail-rate-text"}, completion.due ? shortText : rateText)),
       el("dl", {class: "detail-streaks"},
         streakStat("flame", "Current streak", streak.current, plural(streak.current), "is-current"),
         streakStat("trophy", "Best streak", streak.best, plural(streak.best), "is-best")));

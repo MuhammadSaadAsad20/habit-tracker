@@ -410,6 +410,28 @@ class Tracker:
             day -= timedelta(days=1)
         return done, due
 
+    def recent_weeks_met(self, name: str, today: date, weeks: int = 4) -> tuple[int, int]:
+        """How many of a Weekly target's last `weeks` Weeks met the target: (met, counted).
+
+        Judged as the Streak judges them: this Week is still under way, so it counts only once met;
+        a short Week that was partly Archived or before the Habit was created is left out; and only
+        Weeks since the latest switch to a Weekly target count."""
+        habit_id, _ = self._habit(name)
+        met = counted = 0
+        monday = today - timedelta(days=today.weekday())
+        last_day = today
+        while counted < weeks and (settings := self._storage.settings_on(habit_id, last_day)) is not None:
+            if settings.weekly_target is None:
+                break
+            if self._done_in_week(habit_id, last_day, week_of=monday) >= settings.weekly_target:
+                met += 1
+                counted += 1
+            elif last_day != today and not self._week_is_partial(habit_id, monday, last_day):
+                counted += 1
+            monday -= timedelta(weeks=1)
+            last_day = monday + timedelta(days=6)
+        return met, counted
+
     def day_status(self, name: str, day: date, today: date) -> str:
         """How a Day went for the Habit, for a heatmap: "done", "partial" (some Entries, short of
         the Daily goal), "missed", "open" (today, due and not Done yet), "not_due", "archived",
