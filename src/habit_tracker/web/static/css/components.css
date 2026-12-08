@@ -386,9 +386,10 @@ html:has(dialog[open]) { overflow: hidden; }
 
 /* The whole screen (Delete confirmation, Add/Edit): footer stays above the keyboard. */
 .dialog-full {
-  inset: 0;
+  inset: var(--viewport-top, 0px) 0 auto 0;
   max-height: none;
   height: 100dvh;
+  height: var(--viewport-height, 100dvh);  /* js/overlays.js: the visible part, above the keyboard */
   max-width: var(--content-width);
   padding-top: var(--safe-top);
   animation: sheet-in var(--dur-slow) var(--ease-out);

@@ -92,6 +92,19 @@
     if (target && typeof target.focus === "function") target.focus({preventScroll: true});
   }
 
+  // Full-screen dialogs fit what the phone keyboard leaves visible, so their sticky footer (Save,
+  // Delete) stays on screen: css/components.css sizes .dialog-full by these two variables.
+  if (window.visualViewport) {
+    const viewport = window.visualViewport;
+    const fit = () => {
+      document.documentElement.style.setProperty("--viewport-height", `${Math.round(viewport.height)}px`);
+      document.documentElement.style.setProperty("--viewport-top", `${Math.round(viewport.offsetTop)}px`);
+    };
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    fit();
+  }
+
   function sheet({title, content, onClose} = {}) {
     return dialog({title, content, onClose});
   }
