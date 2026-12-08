@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from web_helpers import cli, clock, db_path, web  # noqa: F401  (pytest fixtures)
+from web_helpers import cli, clock, db_path, habit_id, web  # noqa: F401  (pytest fixtures)
 
 THURSDAY = datetime(2027, 1, 7, 9, 0)
 
@@ -61,7 +61,7 @@ def test_checking_in_on_a_past_day_records_it_on_that_day(web, cli, clock):
     cli("add Meditate")
     clock.now = THURSDAY
 
-    response = web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-05"})
+    response = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-05"})
 
     assert response.status == 200
     assert response.json["message"] == "Meditate done · Tue 5 Jan"
@@ -76,7 +76,7 @@ def test_unchecking_a_past_day_removes_that_days_check_in(web, cli, clock):
     cli("checkin Meditate")
     clock.now = THURSDAY
 
-    response = web.post("/api/uncheck", json={"habit": "Meditate", "day": "2027-01-04"})
+    response = web.post("/api/uncheck", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-04"})
 
     assert response.json["message"] == "Meditate unchecked · Mon 4 Jan"
     assert response.json["report"]["day"] == "2027-01-04"
@@ -87,11 +87,11 @@ def test_an_entry_on_a_past_day_is_recorded_on_that_day_without_a_time(web, cli,
     cli("add Read --unit pages --goal 20")
     clock.now = THURSDAY
 
-    response = web.post("/api/entries", json={"habit": "Read", "amount": 20, "day": "2027-01-05"})
+    response = web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 20, "day": "2027-01-05"})
 
     assert response.json["message"] == "Recorded 20 pages for Read · Tue 5 Jan"
     assert _card(web.get("/api/report?day=2027-01-05").json, "Read")["done"] is True
-    listing = web.get("/api/entries?habit=Read&day=2027-01-05").json["entries"]
+    listing = web.get(f"/api/entries?habit_id={habit_id(web, 'Read')}&day=2027-01-05").json["entries"]
     assert [(entry["time"], entry["text"]) for entry in listing] == [(None, "20 pages")]
     assert _card(web.get("/api/report").json, "Read")["progress"] == "0/20 pages"
 
@@ -99,9 +99,9 @@ def test_an_entry_on_a_past_day_is_recorded_on_that_day_without_a_time(web, cli,
 def test_an_entry_sent_with_todays_day_keeps_the_current_time(web, cli):
     cli("add Read --unit pages")
 
-    web.post("/api/entries", json={"habit": "Read", "amount": 5, "day": "2027-01-04"})
+    web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 5, "day": "2027-01-04"})
 
-    listing = web.get("/api/entries?habit=Read").json["entries"]
+    listing = web.get(f"/api/entries?habit_id={habit_id(web, 'Read')}").json["entries"]
     assert [entry["time"] for entry in listing] == ["09:00"]
 
 
@@ -110,8 +110,8 @@ def test_a_day_before_the_habit_was_created_is_refused(web, cli, clock):
     cli("add Meditate")
     cli("add Read --unit pages")
 
-    checkin = web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-06"})
-    entry = web.post("/api/entries", json={"habit": "Read", "amount": 3, "day": "2027-01-06"})
+    checkin = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-06"})
+    entry = web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 3, "day": "2027-01-06"})
 
     assert (checkin.status, checkin.json) == (400, {"error": "Wed 6 Jan is before Meditate was created."})
     assert (entry.status, entry.json) == (400, {"error": "Wed 6 Jan is before Read was created."})
@@ -121,8 +121,8 @@ def test_a_future_day_is_refused(web, cli):
     cli("add Meditate")
     cli("add Read --unit pages")
 
-    checkin = web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-05"})
-    entry = web.post("/api/entries", json={"habit": "Read", "amount": 3, "day": "2027-01-05"})
+    checkin = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-05"})
+    entry = web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 3, "day": "2027-01-05"})
 
     assert (checkin.status, checkin.json) == (400, {"error": "Tue 5 Jan is in the future."})
     assert (entry.status, entry.json) == (400, {"error": "Tue 5 Jan is in the future."})
@@ -135,17 +135,17 @@ def test_a_day_the_habit_was_archived_is_refused(web, cli, clock):
     clock.now = THURSDAY
     cli("restore Meditate")
 
-    response = web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-05"})
+    response = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-05"})
 
     assert response.status == 400
     assert response.json["error"].startswith("Meditate is Archived, so it takes no records.")
-    assert web.post("/api/checkin", json={"habit": "Meditate", "day": "2027-01-04"}).status == 200
+    assert web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "2027-01-04"}).status == 200
 
 
 def test_a_bad_day_in_a_check_in_is_refused(web, cli):
     cli("add Meditate")
 
-    response = web.post("/api/checkin", json={"habit": "Meditate", "day": "last week"})
+    response = web.post("/api/checkin", json={"habit_id": habit_id(web, "Meditate"), "day": "last week"})
 
     assert (response.status, response.json) == (400, {"error": "'last week' is not a date; use YYYY-MM-DD."})
 

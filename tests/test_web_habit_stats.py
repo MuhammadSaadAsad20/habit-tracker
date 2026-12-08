@@ -58,7 +58,7 @@ def test_the_best_streak_of_a_weekly_target_counts_weeks(web, cli, clock):
     assert (streak["current"], streak["best"], streak["in_weeks"]) == (1, 2, True)
 
 
-def test_the_completion_rate_counts_only_the_last_30_due_days(web, cli, clock):
+def test_the_done_rate_counts_only_the_last_30_due_days(web, cli, clock):
     start = datetime(2027, 1, 4)  # A Monday.
     _at(clock, start)
     cli("add Swim --days mon,wed,fri")
@@ -70,11 +70,11 @@ def test_the_completion_rate_counts_only_the_last_30_due_days(web, cli, clock):
     cli("checkin Swim")
     _at(clock, start + timedelta(weeks=11, days=6))  # The last Sunday.
 
-    completion = web.get("/api/habits/1/stats").json["completion"]
+    done_rate = web.get("/api/habits/1/stats").json["done_rate"]
 
     # The last 30 due Days are the last 10 Weeks' Mon/Wed/Fri: 10 Mondays Done.
-    assert (completion["done"], completion["due"]) == (10, 30)
-    assert completion["rate"] == 10 / 30
+    assert (done_rate["done"], done_rate["due"]) == (10, 30)
+    assert done_rate["rate"] == 10 / 30
 
 
 def test_a_young_habit_rates_the_due_days_it_has_and_today_only_once_done(web, cli, clock):
@@ -84,12 +84,12 @@ def test_a_young_habit_rates_the_due_days_it_has_and_today_only_once_done(web, c
     cli("checkin Read")
     _at(clock, start + timedelta(days=2))  # Tuesday missed; today not done yet.
 
-    completion = web.get("/api/habits/1/stats").json["completion"]
-    assert (completion["done"], completion["due"]) == (1, 2)
+    done_rate = web.get("/api/habits/1/stats").json["done_rate"]
+    assert (done_rate["done"], done_rate["due"]) == (1, 2)
 
     cli("checkin Read")
-    completion = web.get("/api/habits/1/stats").json["completion"]
-    assert (completion["done"], completion["due"]) == (2, 3)
+    done_rate = web.get("/api/habits/1/stats").json["done_rate"]
+    assert (done_rate["done"], done_rate["due"]) == (2, 3)
 
 
 def test_a_weekly_target_rates_the_weeks_that_met_it(web, cli, clock):
@@ -107,7 +107,7 @@ def test_a_weekly_target_rates_the_weeks_that_met_it(web, cli, clock):
 
     # The last 4 finished Weeks all met the target; this Week is still under way, so it isn't counted.
     assert stats["streak"]["current"] == 5
-    assert stats["completion"] == {"done": 4, "due": 4, "rate": 1.0, "in_weeks": True}
+    assert stats["done_rate"] == {"done": 4, "due": 4, "rate": 1.0, "in_weeks": True}
 
 
 def test_a_weekly_targets_short_week_counts_against_it_and_this_week_counts_once_met(web, cli, clock):
@@ -123,9 +123,9 @@ def test_a_weekly_targets_short_week_counts_against_it_and_this_week_counts_once
         _at(clock, start + timedelta(days=offset))
         cli("checkin Gym")
 
-    completion = web.get("/api/habits/1/stats").json["completion"]
+    done_rate = web.get("/api/habits/1/stats").json["done_rate"]
 
-    assert completion == {"done": 2, "due": 3, "rate": 2 / 3, "in_weeks": True}
+    assert done_rate == {"done": 2, "due": 3, "rate": 2 / 3, "in_weeks": True}
 
 
 def test_a_weekdays_habit_rates_days(web, cli, clock):
@@ -133,7 +133,7 @@ def test_a_weekdays_habit_rates_days(web, cli, clock):
     cli("add Read")
     cli("checkin Read")
 
-    assert web.get("/api/habits/1/stats").json["completion"]["in_weeks"] is False
+    assert web.get("/api/habits/1/stats").json["done_rate"]["in_weeks"] is False
 
 
 def test_archived_days_are_not_counted(web, cli, clock):
@@ -150,7 +150,7 @@ def test_archived_days_are_not_counted(web, cli, clock):
     stats = web.get("/api/habits/1/stats").json
 
     # Tue to Fri were Archived: neither due nor missed, and the Streak carries on.
-    assert (stats["completion"]["done"], stats["completion"]["due"]) == (2, 2)
+    assert (stats["done_rate"]["done"], stats["done_rate"]["due"]) == (2, 2)
     assert stats["streak"]["current"] == 2
 
 

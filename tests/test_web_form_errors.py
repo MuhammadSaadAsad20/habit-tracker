@@ -1,7 +1,7 @@
 """The Add / Edit dialog's errors: a refused form says which field it is about, so the
 dialog can show the domain's message under that field and focus it."""
 
-from web_helpers import cli, clock, db_path, web  # noqa: F401  (pytest fixtures)
+from web_helpers import cli, clock, db_path, habit_id, web  # noqa: F401  (pytest fixtures)
 
 
 def _id(web, name):
@@ -57,7 +57,7 @@ def test_a_look_the_picker_does_not_offer_is_about_the_look(web):
 
 
 def test_other_refusals_name_no_field(web):
-    response = web.post("/api/checkin", json={"habit": "Nothing"})
+    response = web.post("/api/checkin", json={"habit_id": 7})
 
     assert response.status in (400, 404)
     assert "field" not in response.json

@@ -48,7 +48,7 @@ def looks(request: Request, context: Context):
 
 @routes.post("/api/habits")
 def add_habit(request: Request, context: Context):
-    body = _body(request)
+    body = request.body
     name = _text(body.get("name"))
     look = picked_look(body)
     weekdays, target = chosen_schedule(*_schedule_sent(body))
@@ -66,7 +66,7 @@ def describe_form(request: Request, context: Context):
     Always 200, so the preview stays quiet while you type: `{"description", "problem"}`,
     with the description null and the problem worded as the domain words it when the
     form isn't valid yet."""
-    body = _body(request)
+    body = request.body
     try:
         weekdays, target = chosen_schedule(*_schedule_sent(body))
         unit, goal = _unit_and_goal(body)
@@ -87,7 +87,7 @@ def describe_form(request: Request, context: Context):
 def edit_habit(request: Request, context: Context):
     """Change what the edit sheet sent; a field left out stays as it is, and a colour, icon or
     emoji sent as null goes back to automatic."""
-    body = _body(request)
+    body = request.body
     today = context.today()
     rename = _text(body["name"]) if "name" in body else None
     weekdays, target = edited_schedule(*_schedule_sent(body)) if "schedule" in body else (None, None)
@@ -97,13 +97,15 @@ def edit_habit(request: Request, context: Context):
     with context.open() as session:
         habit_id, old_name = session.habit_at(request.params["habit_id"])
         look = edited_look(session.storage.chosen_look(habit_id), body)
+        settings_before = session.storage.settings_on(habit_id, today)
         message = session.tracker.edit(
             old_name, today, weekdays=weekdays, weekly_target=target,
             unit=unit, daily_goal=goal, rename=rename,
         )
         name = session.storage.habit_by_id(habit_id).name
-        if restyle(session.storage, habit_id, look) and message.startswith("Nothing to change"):
-            message = f"Updated {name}"
+        domain_changed = name != old_name or session.storage.settings_on(habit_id, today) != settings_before
+        if restyle(session.storage, habit_id, look) and not domain_changed:
+            message = f"Updated {name}"  # Only the looks changed: the domain said there was nothing to change.
         return {"message": for_the_app(message, today), "habit": _row_named(session, name, today)}
 
 
@@ -124,7 +126,7 @@ def restore_habit(request: Request, context: Context):
 @routes.delete("/api/habits/<habit_id>")
 def delete_habit(request: Request, context: Context):
     """Delete a Habit, its history and its looks, if `confirmation` is its name typed out."""
-    confirmation = _body(request).get("confirmation")
+    confirmation = request.body.get("confirmation")
     with context.open() as session:
         habit = session.habit_at(request.params["habit_id"])
         message = session.tracker.delete(habit.name, confirmation if isinstance(confirmation, str) else "")
@@ -161,10 +163,6 @@ def habit_row(session: Session, name: str, settings: Settings) -> dict:
         "unit": settings.unit,
         "daily_goal": settings.daily_goal,
     }
-
-
-def _body(request: Request) -> dict:
-    return request.body if isinstance(request.body, dict) else {}
 
 
 def _text(value) -> str:

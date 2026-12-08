@@ -2,11 +2,11 @@
 // Restore and Delete (which asks you to type the name first) are here, called from the ⋯ menus.
 //
 //   App.habits.edit(row)               open the Edit dialog for a GET /api/habits row
-//   App.habits.restore(habit)          restore an Archived Habit (a row or its name), toast it and reload the screen
+//   App.habits.restore(habit)          restore an Archived Habit (a row, or {id}), toast it and reload the screen
 //   App.habits.archive(row)            archive it, with Undo in the toast
 //   App.habits.confirmDelete(row)      the typed-name Delete confirmation
 //   App.habits.editNamed(card), archiveNamed(card), deleteNamed(card)
-//                                      the same for a Today card row (found by its id) or a name (Today's ⋯ menu)
+//                                      the same for a Today card row, found by its id (Today's ⋯ menu)
 
 (function () {
   "use strict";
@@ -19,13 +19,8 @@
     return App.habitForm.open({habit});
   }
 
-  // The error toast knows only the Archived Habit's name, so a name is looked up for its id.
   async function restore(habit) {
     try {
-      if (typeof habit === "string") {
-        const {archived} = await App.api.get("/api/habits");
-        habit = archived.find((row) => row.name === habit) || {id: 0};
-      }
       const reply = await App.api.post(path(habit, "/restore"));
       App.ui.toast(reply.message);
       App.reload();
@@ -40,12 +35,11 @@
     App.reload();
   }
 
-  // Today's ⋯ menu knows a Habit by its card (a report row with an id, or a name); find its GET /api/habits row.
+  // Today's ⋯ menu knows a Habit by its card (a report row with an id); find its GET /api/habits row.
   async function named(card) {
     const habits = await App.api.get("/api/habits");
-    const matches = typeof card === "string" ? (habit) => habit.name === card : (habit) => habit.id === card.id;
-    const found = [...habits.active, ...habits.archived].find(matches);
-    if (!found) throw new Error(`Can't find ${typeof card === "string" ? card : card.name}.`);
+    const found = [...habits.active, ...habits.archived].find((habit) => habit.id === card.id);
+    if (!found) throw new Error(`Can't find ${card.name}.`);
     return {habit: found, archived: habits.archived.includes(found)};
   }
 

@@ -3,7 +3,7 @@
 import pytest
 
 from habit_tracker.web.__main__ import main
-from web_helpers import WebClient, clock, db_path, web  # noqa: F401  (pytest fixtures)
+from web_helpers import WebClient, cli, clock, db_path, web  # noqa: F401  (pytest fixtures)
 
 TRICKY_PATHS = [
     "/..%5capi.py",
@@ -159,3 +159,57 @@ def test_the_printed_wifi_address_is_answered_too(monkeypatch, tmp_path):
 
     assert status("192.168.1.23:8801") == 200
     assert status("192.168.1.99:8801") == 403
+
+
+@pytest.mark.parametrize("body", [b"[1]", b'"x"', b"5", b"null", b"true"],
+                         ids=["list", "string", "number", "null", "bool"])
+@pytest.mark.parametrize("method, path", [
+    ("POST", "/api/entries"),
+    ("POST", "/api/checkin"),
+    ("POST", "/api/habits"),
+    ("PATCH", "/api/habits/1"),
+])
+def test_a_json_body_that_isnt_an_object_gives_400(web, method, path, body):
+    web.post("/api/habits", json={"name": "Read", "unit": "pages"})
+
+    response = web.request(method, path, body=body)
+
+    assert response.status == 400
+    assert "error" in response.json
+
+
+HUGE_ID = "99999999999999999999"  # Past SQLite's 64-bit integers.
+
+
+@pytest.mark.parametrize("method, path", [
+    ("GET", f"/api/habits/{HUGE_ID}/stats"),
+    ("PATCH", f"/api/habits/{HUGE_ID}"),
+    ("POST", f"/api/habits/{HUGE_ID}/archive"),
+    ("DELETE", f"/api/habits/{HUGE_ID}"),
+])
+def test_a_habit_id_too_big_for_the_database_is_not_found(web, method, path):
+    web.post("/api/habits", json={"name": "Read"})
+
+    response = web.request(method, path, json={} if method != "GET" else None)
+
+    assert response.status == 404
+    assert response.json == {"error": "No such Habit."}
+
+
+def test_an_entry_id_too_big_for_the_database_is_an_unknown_entry(web):
+    response = web.delete(f"/api/entries/{HUGE_ID}")
+
+    assert response.status == 400
+    assert response.json["error"] == "That Entry was already removed."
+
+
+@pytest.mark.parametrize("digit", ["%D9%A1", "%EF%BC%91", "%C2%B9"], ids=["arabic-indic", "fullwidth", "superscript"])
+def test_only_ascii_digits_make_an_id(web, cli, digit):
+    cli("add Read --unit pages")
+    cli("log Read 5")
+
+    assert web.get(f"/api/habits/{digit}/stats").status == 404
+    assert web.post(f"/api/habits/{digit}/archive").status == 404
+    assert web.delete(f"/api/entries/{digit}").status == 400
+    assert web.get("/api/habits").json["active"][0]["name"] == "Read"
+    assert web.get("/api/report").json["due"][0]["total"] == 5

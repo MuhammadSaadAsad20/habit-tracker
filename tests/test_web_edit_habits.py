@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from web_helpers import cli, clock, db_path, web  # noqa: F401  (pytest fixtures)
+from web_helpers import cli, clock, db_path, habit_id, web  # noqa: F401  (pytest fixtures)
 
 TUESDAY = datetime(2027, 1, 5, 9, 0)
 
@@ -27,9 +27,9 @@ def _report_names(web):
 
 def test_renaming_a_habit_keeps_its_history(web, cli, clock):
     web.post("/api/habits", json={"name": "Read"})
-    web.post("/api/checkin", json={"habit": "Read"})
+    web.post("/api/checkin", json={"habit_id": habit_id(web, "Read")})
     clock.now = TUESDAY
-    web.post("/api/checkin", json={"habit": "Read"})
+    web.post("/api/checkin", json={"habit_id": habit_id(web, "Read")})
 
     response = web.patch(_at(web, "Read"), json={"name": "Read books"})
 
@@ -42,7 +42,7 @@ def test_renaming_a_habit_keeps_its_history(web, cli, clock):
 
 def test_changing_the_schedule_unit_and_goal_takes_effect_from_today(web, cli, clock):
     web.post("/api/habits", json={"name": "Read", "unit": "pages", "daily_goal": 10})
-    web.post("/api/entries", json={"habit": "Read", "amount": 10})
+    web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 10})
     clock.now = TUESDAY
 
     response = web.patch(_at(web, "Read"), json={
@@ -50,7 +50,7 @@ def test_changing_the_schedule_unit_and_goal_takes_effect_from_today(web, cli, c
 
     assert response.json["message"] == "Updated Read"
     assert response.json["habit"]["description"] == "Tue, Thu  in minutes, Daily goal 30"
-    web.post("/api/entries", json={"habit": "Read", "amount": 12})
+    web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 12})
     assert web.get("/api/report").json["due"][0]["progress"] == "12/30 minutes"
     assert "[x] Read  10/10 pages" in cli("report --day 2027-01-04")
 
@@ -181,8 +181,8 @@ def test_records_for_an_archived_habit_are_refused_without_naming_a_command(web)
     web.post("/api/habits", json={"name": "Read", "unit": "pages"})
     web.post(_at(web, "Read", "/archive"))
 
-    checkin = web.post("/api/checkin", json={"habit": "Read"})
-    entry = web.post("/api/entries", json={"habit": "Read", "amount": 5})
+    checkin = web.post("/api/checkin", json={"habit_id": habit_id(web, "Read")})
+    entry = web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 5})
 
     for response in (checkin, entry):
         assert response.status == 400
@@ -193,19 +193,20 @@ def test_a_refused_record_for_an_archived_habit_names_it_so_the_app_can_offer_re
     web.post("/api/habits", json={"name": "Read", "unit": "pages"})
     web.post(_at(web, "Read", "/archive"))
 
-    for response in (web.post("/api/checkin", json={"habit": "read"}),
-                     web.post("/api/entries", json={"habit": "read", "amount": 5})):
-        assert response.json["archived_habit"] == "Read"
-    assert "archived_habit" not in web.post("/api/checkin", json={"habit": "Nope"}).json
+    for response in (web.post("/api/checkin", json={"habit_id": habit_id(web, "Read")}),
+                     web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 5})):
+        assert response.json["archived_habit_id"] == habit_id(web, "Read")
+    assert "archived_habit_id" not in web.post("/api/checkin", json={"habit_id": 7}).json
+    assert "archived_habit_id" not in web.post("/api/checkin", json={"habit_id": 1, "day": "2027-01-05"}).json
 
 
 def test_no_message_the_app_shows_names_a_habit_command(web):
     web.post("/api/habits", json={"name": "Floss"})
 
     messages = [
-        web.post("/api/entries", json={"habit": "Floss", "amount": 5}).json["error"],
+        web.post("/api/entries", json={"habit_id": habit_id(web, "Floss"), "amount": 5}).json["error"],
         web.post(_at(web, "Floss", "/archive")).json["message"],
-        web.post("/api/checkin", json={"habit": "Floss"}).json["error"],
+        web.post("/api/checkin", json={"habit_id": habit_id(web, "Floss")}).json["error"],
     ]
 
     assert all("habit " not in message and "--" not in message for message in messages), messages
@@ -213,7 +214,7 @@ def test_no_message_the_app_shows_names_a_habit_command(web):
 
 def test_delete_is_refused_unless_the_typed_name_matches(web):
     web.post("/api/habits", json={"name": "Read"})
-    web.post("/api/checkin", json={"habit": "Read"})
+    web.post("/api/checkin", json={"habit_id": habit_id(web, "Read")})
 
     wrong = web.delete(_at(web, "Read"), json={"confirmation": "Rea"})
     missing = web.delete(_at(web, "Read"))
@@ -226,7 +227,7 @@ def test_delete_is_refused_unless_the_typed_name_matches(web):
 
 def test_delete_with_the_name_typed_in_any_case_removes_the_habit_its_history_and_looks(web, cli):
     web.post("/api/habits", json={"name": "Read", "unit": "pages", "colour": "#DB2777", "emoji": "🎨"})
-    web.post("/api/entries", json={"habit": "Read", "amount": 12})
+    web.post("/api/entries", json={"habit_id": habit_id(web, "Read"), "amount": 12})
 
     response = web.delete(_at(web, "Read"), json={"confirmation": " read "})
 

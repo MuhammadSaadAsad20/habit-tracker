@@ -10,7 +10,7 @@ The Day view's report and backfilling reuse /api/report, /api/checkin,
 import calendar
 from datetime import date, timedelta
 
-from habit_tracker.domain import HabitError
+from habit_tracker.domain import DayStatus, HabitError
 from habit_tracker.web.http import Context, Request, Routes, Session
 
 routes = Routes()
@@ -69,7 +69,7 @@ def get_month(request: Request, context: Context):
             "done": done,
             "due": due,
             "percent": round(100 * done / due) if due else None,
-            "perfect_days": sum(counts["status"] == "full" for counts in past),
+            "perfect_days": sum(counts["status"] is DayStatus.FULL for counts in past),
             "tracked_days": sum(bool(counts["due"]) for counts in past),
         },
         "days": day_counts,
@@ -87,15 +87,15 @@ def _parse_month(text: str) -> date:
         raise HabitError(f"{text!r} is not a month; use YYYY-MM.") from None
 
 
-def _status(counts: dict) -> str:
-    """The heatmap's shape for a Day: full, partial, none, nothing_due or future."""
+def _status(counts: dict) -> DayStatus:
+    """The heatmap's shape for a Day: FULL, PARTIAL, NONE, NOTHING_DUE or FUTURE."""
     if counts["future"]:
-        return "future"
+        return DayStatus.FUTURE
     if not counts["due"]:
-        return "nothing_due"
+        return DayStatus.NOTHING_DUE
     if counts["done"] == counts["due"]:
-        return "full"
-    return "partial" if counts["done"] else "none"
+        return DayStatus.FULL
+    return DayStatus.PARTIAL if counts["done"] else DayStatus.NONE
 
 
 def _day_counts(session: Session, day: date, today: date) -> dict:

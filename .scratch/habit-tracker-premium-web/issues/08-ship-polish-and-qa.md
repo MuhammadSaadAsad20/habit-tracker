@@ -133,3 +133,37 @@ A second run used an empty database.
 - **Theme colour:** `--bg` moved from `#0A0A0F` to `#0B0B10`, so the launch screen and the page match exactly.
 - **Heatmap cells:** the 12-week heatmap's cells stay 28px, because 12 columns can't reach 44px at 375. That meets WCAG 2.2 AA target size (24px), and the day stepper under "Today" offers the same navigation with 44px buttons.
 - **Phone install:** not done on a physical phone. It is covered by the manifest and meta tests and by the icon PNGs being checked at their exact sizes.
+
+### Code review fixes (branch `premium-review-fixes`)
+
+A Standards and Spec review of `premium-web` against `web-app` found the following. Everything under "fix" was fixed, with tests first where behaviour changed.
+
+**Changed.**
+- **Bad requests refused cleanly (story 3).**
+  - A write whose JSON body isn't an object (`[1]`, `"x"`, `5`, `null`) gets 400 from one shared check in `api._read_body`, so `POST /api/entries` no longer crashes.
+  - One shared `parse_id` takes ASCII digits only (so `١` or `１` is no id) and stops at SQLite's int64 range. A Habit id past that is a 404. An Entry id past it is "That Entry was already removed." (400), the same as any unknown Entry, so `DELETE /api/entries/<id>` answers one way for every missing Entry.
+- **Records by id.**
+  - Check-in, uncheck and Entries take `habit_id` (`GET /api/entries?habit_id=`). Names no longer say which Habit a record is for: one sent as `habit` gets 400 "Say which Habit: send its habit_id.", and an unknown id gets 404.
+  - An Entry's Undo payload carries `habit_id`, so a rename between removing it and Undo doesn't lose it.
+  - A record refused for an Archived Habit answers `archived_habit_id`, and the error toast's Restore uses `/api/habits/<id>/restore`. The JS sends the id each card already carries, and cards are matched by `data-habit-id`.
+- **Spec updated.** Story 20 now says a Weekly target's rate is Weeks met out of the last 4: a Weekly target isn't due on particular Days, so a per-Day rate would mean nothing. Story 33 names the heatmap's ~29px cells as the one exception to 44×44 (WCAG 2.2 AA asks for 24px).
+- **Emoji-picker leftovers gone.** `GET /api/looks` dropped `colours`, `emoji_groups`, `suggested` and the schedules' emoji `icon`, along with `PICKER_EMOJIS`, `SUGGESTIONS`, `SCHEDULE_ICONS` and `suggested_emojis`. `emoji` and `chosen_emoji` stay on rows because `ui.js` and `habit-form.js` still read them for looks chosen before icons.
+- **Glossary wording.**
+  - `recent_completion` is now `recent_done`, and the stats key `completion` is now `done_rate`.
+  - The card menu's "Log entry" is now "Add entry", and the detail screen's "Log pages" is now "Add pages". The README says "record an Entry". The CLI's `habit log` stays.
+- **Smells.**
+  - One `_week_met` judges a Week for the current Streak, the best Streak and `recent_weeks_met`.
+  - `Tally(hit, out_of)` replaces the `(done, due)` and `(met, counted)` tuples.
+  - One `DayStatus` StrEnum serves `day_status`, `STATUS_WORDS` and the Insights month's shapes, with the same JSON values.
+  - `KeywordLook` is a NamedTuple rather than a tuple read by index.
+  - `Tracker.entry` (the Entry, its Habit and its Unit that Day) replaces the route's storage chain.
+  - `is_write` no longer checks HEAD.
+  - A looks-only edit is found by comparing the name and settings before and after, not by matching the message's text.
+
+**Kept, as they are.**
+- `wording.py` re-parses domain messages with regexes. Tests pin each pattern, and a structural domain result would change the CLI's internals, which is out of scope.
+- `(request, environ, hosts)` travel together in `api.py`, but only through three small private functions.
+- The new read-only domain queries (`best_streak`, `day_status`, ...) add no rule and follow ADR 0001.
+- "Insights", `perfect_days` and `tracked_days` are app presentation terms, not domain terms, so they stay out of the glossary.
+
+**Checked.** `python -m pytest` is green. A browser smoke test ran against a temporary database on port 8891: check in and uncheck from Today and from the detail screen, record an Entry and Undo it, archive then Restore from the error toast, and open Insights and Habit detail. It showed no console errors besides the deliberate 400 for the refused record.

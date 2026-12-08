@@ -11,7 +11,7 @@
 //
 // Every redraw after the first is a keyed in-place patch (App.today.patch): focus stays where it was
 // and nothing replays. Handlers read what they act on (data-day, state) at tap time, never a stale copy.
-//   App.history.settle(name)  redraw after a change and pop that card
+//   App.history.settle(habitId)  redraw after a change and pop that Habit's card
 
 (function () {
   "use strict";
@@ -225,10 +225,10 @@
   }
 
   // After a check-in or Entry in the Day view: patch, then pop the changed card.
-  async function settle(name) {
+  async function settle(habitId) {
     await App.reload();
     const panel = App.panel("insights");
-    const card = [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habit === name);
+    const card = [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habitId === String(habitId));
     if (!card) return;
     card.classList.remove("just-changed");
     void card.offsetWidth;

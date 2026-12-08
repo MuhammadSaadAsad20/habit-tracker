@@ -167,14 +167,21 @@ def test_the_pickers_offer_the_three_schedules(web):
     ]
 
 
-def test_the_pickers_offer_the_palette_and_lead_with_emojis_that_suit_the_name(web):
+def test_the_pickers_offer_gems_and_icons_with_the_look_that_suits_the_name(web):
     looks = web.get("/api/looks?name=Drink%20water").json
 
-    assert [choice["colour"] for choice in looks["colours"]][:2] == ["#FF5A7A", "#FFB547"]
-    assert len(looks["colours"]) == 8
-    assert all(len(group["emojis"]) >= 8 for group in looks["emoji_groups"])
-    assert looks["suggested"] == ["💧"]
-    assert web.get("/api/looks?name=Origami").json["suggested"] == []
+    assert [gem["colour"] for gem in looks["gems"]][:2] == ["#FF5A7A", "#FFB547"]
+    assert len(looks["gems"]) == 8
+    assert (looks["suggested_icon"], looks["suggested_gem"]) == ("droplet", "#2DD4BF")
+    nothing_suits = web.get("/api/looks?name=Origami").json
+    assert (nothing_suits["suggested_icon"], nothing_suits["suggested_gem"]) == (None, None)
+
+
+def test_the_pickers_offer_nothing_left_from_the_emoji_picker(web):
+    looks = web.get("/api/looks?name=Drink%20water").json
+
+    assert set(looks) == {"schedules", "gems", "icons", "suggested_icon", "suggested_gem"}
+    assert all("icon" not in schedule for schedule in looks["schedules"])
 
 
 def test_habit_looks_go_when_the_habit_is_deleted(web, cli, db_path):

@@ -49,7 +49,7 @@ habit checkin Meditate                   # mark it done today
 habit checkin Gym --day 2026-12-04       # or on a past day
 habit uncheck Meditate                   # take a check-in back
 
-habit log Read 15                        # log an amount for a measured habit
+habit log Read 15                        # record an Entry for a measured habit
 habit log Read 10 --time 21:30
 habit entries Read                       # list today's entries, with ids
 habit unlog 3                            # remove an entry by its id
@@ -114,10 +114,10 @@ keep running on the PC while you use it.
 
 Where things are:
 
-- **Today:** tap ○ to check in, or **+** on a measured habit to log an amount.
-  Every card has a **⋯** menu (Log entry, View entries, Edit, Archive, Delete);
+- **Today:** tap ○ to check in, or **+** on a measured habit to record an Entry.
+  Every card has a **⋯** menu (Add entry, View entries, Edit, Archive, Delete);
   a long press opens it too. Tap a card to open the habit.
-- **A habit:** streaks, completion and a heatmap (tap a day to see it), that
+- **A habit:** streaks, done rate and a heatmap (tap a day to see it), that
   day's entries with remove and Undo, and a **Manage** section: Edit, Archive
   or Restore, Delete.
 - **Habits:** every habit with a **⋯** menu; archived ones have **Restore**.
