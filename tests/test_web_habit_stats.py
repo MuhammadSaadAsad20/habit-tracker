@@ -56,3 +56,55 @@ def test_the_best_streak_of_a_weekly_target_counts_weeks(web, cli, clock):
     streak = web.get("/api/habits/1/stats").json["streak"]
 
     assert (streak["current"], streak["best"], streak["in_weeks"]) == (1, 2, True)
+
+
+def test_the_completion_rate_counts_only_the_last_30_due_days(web, cli, clock):
+    start = datetime(2027, 1, 4)  # A Monday.
+    _at(clock, start)
+    cli("add Swim --days mon,wed,fri")
+    # 12 Weeks of Mon/Wed/Fri: 36 due Days. Done on every Monday, and on a Saturday (not due).
+    for week in range(12):
+        _at(clock, start + timedelta(weeks=week))
+        cli("checkin Swim")
+    _at(clock, start + timedelta(weeks=11, days=5))
+    cli("checkin Swim")
+    _at(clock, start + timedelta(weeks=11, days=6))  # The last Sunday.
+
+    completion = web.get("/api/habits/1/stats").json["completion"]
+
+    # The last 30 due Days are the last 10 Weeks' Mon/Wed/Fri: 10 Mondays Done.
+    assert (completion["done"], completion["due"]) == (10, 30)
+    assert completion["rate"] == 10 / 30
+
+
+def test_a_young_habit_rates_the_due_days_it_has_and_today_only_once_done(web, cli, clock):
+    start = datetime(2027, 1, 4)
+    _at(clock, start)
+    cli("add Read")
+    cli("checkin Read")
+    _at(clock, start + timedelta(days=2))  # Tuesday missed; today not done yet.
+
+    completion = web.get("/api/habits/1/stats").json["completion"]
+    assert (completion["done"], completion["due"]) == (1, 2)
+
+    cli("checkin Read")
+    completion = web.get("/api/habits/1/stats").json["completion"]
+    assert (completion["done"], completion["due"]) == (2, 3)
+
+
+def test_archived_days_are_not_counted(web, cli, clock):
+    start = datetime(2027, 1, 4)
+    _at(clock, start)
+    cli("add Read")
+    cli("checkin Read")
+    _at(clock, start + timedelta(days=1))
+    cli("archive Read")
+    _at(clock, start + timedelta(days=5))
+    cli("restore Read")
+    cli("checkin Read")
+
+    stats = web.get("/api/habits/1/stats").json
+
+    # Tue to Fri were Archived: neither due nor missed, and the Streak carries on.
+    assert (stats["completion"]["done"], stats["completion"]["due"]) == (2, 2)
+    assert stats["streak"]["current"] == 2

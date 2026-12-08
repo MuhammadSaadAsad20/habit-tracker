@@ -7,6 +7,9 @@ from habit_tracker.web.http import Context, Request, Routes
 
 routes = Routes()
 
+COMPLETION_DAYS = 30
+"""The completion rate covers this many of the latest due Days."""
+
 
 @routes.get("/api/habits/<habit_id>/stats")
 def habit_stats(request: Request, context: Context):
@@ -19,4 +22,8 @@ def habit_stats(request: Request, context: Context):
             "best": session.tracker.best_streak(habit.name, today),
             "in_weeks": settings.is_weekly,
         }
-    return {"streak": streak}
+        done, due = session.tracker.recent_completion(habit.name, today, COMPLETION_DAYS)
+    return {
+        "streak": streak,
+        "completion": {"done": done, "due": due, "rate": done / due if due else None},
+    }
