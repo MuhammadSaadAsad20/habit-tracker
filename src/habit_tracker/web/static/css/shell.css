@@ -1,0 +1,107 @@
+/* The app shell (js/router.js draws its state): the floating glass tab bar, the floating gem +
+   and a pushed screen's back bar.
+
+   .tab-bar > .tab[aria-current="page"]   Today · Habits · Insights, Lucide icons with labels
+   .fab                                    the gem + on Today and Habits (hidden elsewhere)
+   .back-bar                               a pushed screen's top row: back arrow, title, actions
+*/
+
+.tab-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--space-3) + var(--safe-bottom));
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  width: calc(100% - 2 * var(--space-4));
+  max-width: 400px;
+  height: var(--tab-bar-height);
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--glass-bar);
+  box-shadow: inset 0 0 0 1px var(--stroke), var(--shadow-2);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  transform: translateX(-50%);
+}
+
+.tab {
+  --focus-radius: var(--radius-full);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  border-radius: var(--radius-full);
+  color: var(--text-3);
+  font-size: 11px;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+
+.tab .icon { width: 22px; height: 22px; transition: transform var(--dur) var(--ease-spring); }
+.tab:hover { color: var(--text-2); }
+.tab:active .icon { transform: scale(0.9); }
+
+.tab[aria-current="page"] {
+  color: var(--text);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  box-shadow: inset 0 1px 0 var(--highlight), inset 0 0 0 1px var(--stroke);
+}
+
+.tab[aria-current="page"] .icon {
+  color: var(--accent);
+  filter: drop-shadow(0 0 6px rgba(167, 139, 250, 0.55));
+}
+
+/* The floating +: a cut gem, lit from above. */
+.fab {
+  --gem: var(--accent);
+  --focus-radius: 22px;
+  position: fixed;
+  right: max(var(--space-4), calc(50% - var(--content-width) / 2 + var(--space-4)));
+  bottom: calc(var(--tab-bar-height) + var(--safe-bottom) + var(--space-3) + var(--space-4));
+  z-index: 21;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  color: var(--ink);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 46%),
+    linear-gradient(140deg, #D4C6FF 0%, var(--gem-amethyst) 42%, var(--accent-2) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -2px 6px rgba(60, 40, 160, 0.35),
+    0 10px 30px rgba(124, 108, 246, 0.45),
+    0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition: transform var(--dur) var(--ease-spring), box-shadow var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.fab .icon { width: 26px; height: 26px; stroke-width: 2.25; }
+.fab:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -2px 6px rgba(60, 40, 160, 0.35), 0 12px 40px rgba(124, 108, 246, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.fab:active { transform: scale(0.93); }
+.fab[hidden] { display: none; }
+
+/* A pushed screen's top row. */
+.back-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--tap);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-4);
+}
+
+.back-bar-title { flex: 1; min-width: 0; font-size: var(--text-md); font-weight: var(--weight-bold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (min-width: 560px) {
+  .tab { flex-direction: row; gap: var(--space-2); font-size: var(--text-sm); }
+}

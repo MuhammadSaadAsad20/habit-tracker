@@ -1,58 +1,26 @@
-// core: the App namespace, the JSON API client and the tabs.
+// core: the App namespace and the JSON API client. Screens and the router live in js/router.js.
 //
-// Each tab's script registers itself:
-//
-//   App.registerTab("habits", {
-//     load(panel, options) { ... },  // draw the tab into its <section>; called on every show
-//   });
-//
-// App.show("habits", {add: true}) switches tab (options are passed to load).
-// App.reload() reloads the current tab; it happens when the page becomes visible again.
 // App.api.get/post/patch/delete(path, body) resolve to the JSON reply, or reject
 // with an Error whose message is the server's {"error": ...} text; `archivedHabit` is set when
 // a record was refused because that Habit is Archived (App.ui.error then offers Restore).
+// App.api.busy() is true while any request is in flight (the router never reloads then).
 
 (function () {
   "use strict";
 
-  const tabs = {};
+  let inFlight = 0;
+  const tracked = (promise) => {
+    inFlight += 1;
+    return promise.finally(() => { inFlight -= 1; });
+  };
 
   const App = {
-    current: null,
-
-    registerTab(name, tab) {
-      tabs[name] = tab;
-    },
-
-    show(name, options = {}) {
-      const tab = tabs[name];
-      if (!tab) return;
-      App.current = name;
-      document.querySelectorAll(".tab-panel").forEach((panel) => {
-        panel.hidden = panel.dataset.tab !== name;
-      });
-      document.querySelectorAll(".tab-button").forEach((button) => {
-        if (button.dataset.tab === name) button.setAttribute("aria-current", "page");
-        else button.removeAttribute("aria-current");
-      });
-      window.scrollTo(0, 0);
-      return tab.load(App.panel(name), options);
-    },
-
-    reload() {
-      const tab = tabs[App.current];
-      if (tab) return tab.load(App.panel(App.current), {reload: true});
-    },
-
-    panel(name) {
-      return document.getElementById(`tab-${name}`);
-    },
-
     api: {
-      get: (path) => request("GET", path),
-      post: (path, body) => request("POST", path, body),
-      patch: (path, body) => request("PATCH", path, body),
-      delete: (path, body) => request("DELETE", path, body),
+      get: (path) => tracked(request("GET", path)),
+      post: (path, body) => tracked(request("POST", path, body)),
+      patch: (path, body) => tracked(request("PATCH", path, body)),
+      delete: (path, body) => tracked(request("DELETE", path, body)),
+      busy: () => inFlight > 0,
     },
   };
 

@@ -1,4 +1,4 @@
-"""The web app's page, its files, unknown paths and how the server starts."""
+﻿"""The web app's page, its files, unknown paths and how the server starts."""
 
 import json
 import re
@@ -12,11 +12,12 @@ EXPECTED_TYPES = {
     ".svg": "image/svg+xml",
     ".png": "image/png",
     ".webmanifest": "application/manifest+json",
+    ".woff2": "font/woff2",
 }
 
 
 class References(HTMLParser):
-    """Collects the local files a page points at (href and src)."""
+    """Collects the local files a page points at (href and src), without any #fragment."""
 
     def __init__(self):
         super().__init__()
@@ -25,7 +26,7 @@ class References(HTMLParser):
     def handle_starttag(self, tag, attrs):
         for key, value in attrs:
             if key in ("href", "src") and value and not re.match(r"[a-z]+:|#", value):
-                self.found.append(value)
+                self.found.append(value.split("#")[0])
 
 
 def _references(html: str) -> list[str]:
@@ -42,10 +43,21 @@ def test_the_root_serves_the_page(web):
     assert "<title>Habits</title>" in response.text
 
 
+def _stylesheet_references(web, references: list[str]) -> list[str]:
+    """The files the page's stylesheets point at with url(...), such as the font."""
+    found = []
+    for ref in references:
+        if ref.endswith(".css"):
+            found += re.findall(r"url\(\s*[\"']?(/[^\"')#]+)", web.get(ref).text)
+    return found
+
+
 def test_every_file_the_page_references_is_served_with_the_right_type(web):
     references = _references(web.get("/").text)
+    references = sorted(set(references + _stylesheet_references(web, references)))
     suffixes = {re.search(r"\.\w+$", ref).group() for ref in references}
-    assert {".css", ".js", ".webmanifest", ".svg"} <= suffixes
+    assert {".css", ".js", ".webmanifest", ".svg", ".woff2"} <= suffixes
+    assert "/icons/sprite.svg" in references
 
     for ref in references:
         response = web.get("/" + ref.lstrip("/"))

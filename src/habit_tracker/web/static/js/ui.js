@@ -1,299 +1,194 @@
-// ui: shared pieces every tab draws with. Put new shared widgets (number pad, confetti) here.
+// ui: builders for the components in css/components.css. Every screen draws with these; build DOM
+// only through them (no innerHTML: Habit names are user text).
 //
-//   App.ui.el("p", {class: "x", onclick: fn}, "text", childNode, ...)  build DOM safely (no innerHTML)
-//   App.ui.toast("Checked in Read.")                                  short message at the bottom
-//   App.ui.toast("Archived Read.", {action: {label: "Restore", run: fn}})
-//   App.ui.error(err)                                                 a red toast with err.message, and a
-//                                                                     Restore button when err.archivedHabit is set
-//   const sheet = App.ui.sheet({title: "Add habit", content: node, onClose})  ...  sheet.close()
-//   App.ui.emptyState({art: "🌱", title, text, button: {label, run}})
-//   App.ui.sweepRing(panel, fromOffset)  slide the done ring's fill from where it was to where it is now
-//   App.ui.allDone(report)               confetti and the "All done" cheer for a report whose all_done is true
-//   App.ui.numberPad({title, unit, colour, emoji, chips: [{label, value}], submit: async (text) => {...}})
-//     a sheet with a big keypad; submit gets the typed text, and a rejection keeps the sheet open
+//   App.ui.el("p", {class: "x", onclick: fn, style: {"--gem": hex}}, "text", node, ...)   any element
+//   App.ui.svg("circle", {cx: 5})                       an SVG element
+//   App.ui.icon("flame", {size: "sm"|"lg"|"xl", label}) a Lucide icon from /icons/sprite.svg (ids = tools/lucide file names);
+//                                                       decorative unless given a label
+//   App.ui.glyph(habit, {size: 44})                     a Habit's icon (habit.icon) or legacy emoji in its gem tile
+//   App.ui.gemStyle(hex)                                {"--gem": hex} for a style attribute (checked hex only)
+//   App.ui.button({label, icon, variant: "primary"|"secondary"|"quiet"|"danger", block, onclick, type})
+//   App.ui.iconButton({icon, label, onclick, variant: "glass"|"gem", pressed})   44px, label becomes aria-label
+//   App.ui.card({tag: "article", interactive, glowing, gem, class}, ...children)   a .glass-card
+//   App.ui.ring({fraction, size: 40, stroke: 4, gem, label, centre})                one progress ring
+//   App.ui.multiRing({rings: [{fraction, gem}], size: 140, stroke, gap, label, centre})  concentric rings, outermost first
+//   App.ui.setRing(ringNode, fraction)                  move a ring (or each ring of a multi-ring, given an array); it sweeps
+//   App.ui.skeleton("today"|"list"|"detail")            placeholder for a screen's first load
+//   App.ui.emptyState({icon, title, text, button: {label, icon, run}})
+//   App.ui.celebrate(text)                              the one gem bloom (skipped motion when reduced) and a status line
+//   App.ui.buzz()                                       a tiny vibration where supported
+//   App.ui.reducedMotion()                              whether the user asked for less motion
+//
+// Overlays (dialogs, menus, toasts, number pad) are in js/overlays.js.
 
 (function () {
   "use strict";
 
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const SPRITE = "/icons/sprite.svg";
+  const HEX = /^#[0-9A-Fa-f]{6}$/;
+
   function el(tag, attrs = {}, ...children) {
     const node = document.createElement(tag);
+    setAttributes(node, attrs);
+    append(node, children);
+    return node;
+  }
+
+  function svg(tag, attrs = {}, ...children) {
+    const node = document.createElementNS(SVG_NS, tag);
+    setAttributes(node, attrs);
+    append(node, children);
+    return node;
+  }
+
+  function setAttributes(node, attrs) {
     for (const [key, value] of Object.entries(attrs || {})) {
       if (value === null || value === undefined || value === false) continue;
       if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2), value);
-      else if (key === "class") node.className = value;
+      else if (key === "class") node.setAttribute("class", value);
       else if (key === "style" && typeof value === "object") {
         for (const [property, setting] of Object.entries(value)) {
+          if (setting === null || setting === undefined) continue;
           if (property.startsWith("--")) node.style.setProperty(property, setting);  // CSS custom properties
           else node.style[property] = setting;
         }
       }
       else if (key === "dataset") Object.assign(node.dataset, value);
       else if (value === true) node.setAttribute(key, "");
-      else node.setAttribute(key, value);
+      else node.setAttribute(key, String(value));
     }
+  }
+
+  function append(node, children) {
     for (const child of children.flat()) {
       if (child === null || child === undefined || child === false) continue;
       node.append(child instanceof Node ? child : document.createTextNode(String(child)));
     }
+  }
+
+  function icon(name, {size = null, label = null, className = ""} = {}) {
+    const classes = ["icon", size && `icon-${size}`, className].filter(Boolean).join(" ");
+    const attrs = label ? {class: classes, role: "img", "aria-label": label} : {class: classes, "aria-hidden": "true", focusable: "false"};
+    return svg("svg", attrs, svg("use", {href: `${SPRITE}#${name}`}));
+  }
+
+  function gemStyle(hex) {
+    return HEX.test(hex || "") ? {"--gem": hex} : {};
+  }
+
+  // A Habit's look: its Lucide icon when it has one (ticket 02), else its emoji (older looks).
+  function glyph(habit, {size = null, className = ""} = {}) {
+    const style = {...gemStyle(habit.colour), "--glyph-size": size ? `${size}px` : null};
+    const inner = habit.icon ? icon(habit.icon) : el("span", {"aria-hidden": "true"}, habit.emoji || "");
+    return el("span", {class: `glyph ${className}`.trim(), style, "aria-hidden": "true"}, inner);
+  }
+
+  function button({label, icon: iconName = null, variant = "secondary", block = false, onclick = null, type = "button", className = "", attrs = {}}) {
+    const classes = ["button", `button-${variant}`, block && "button-block", className].filter(Boolean).join(" ");
+    return el("button", {type, class: classes, onclick, ...attrs}, iconName ? icon(iconName) : null, el("span", {}, label));
+  }
+
+  function iconButton({icon: iconName, label, onclick = null, variant = null, pressed = null, className = "", attrs = {}}) {
+    const classes = ["icon-button", variant && `is-${variant}`, className].filter(Boolean).join(" ");
+    return el("button", {type: "button", class: classes, "aria-label": label, title: label, onclick,
+      "aria-pressed": pressed === null ? null : String(pressed), ...attrs}, icon(iconName));
+  }
+
+  function card({tag = "article", interactive = false, glowing = false, gem = null, className = "", attrs = {}} = {}, ...children) {
+    const classes = ["glass-card", interactive && "is-interactive", glowing && "is-glowing", className].filter(Boolean).join(" ");
+    return el(tag, {class: classes, style: gemStyle(gem), ...attrs}, ...children);
+  }
+
+  // Rings ------------------------------------------------------------------------------------------
+
+  function circle(cls, radius, centre, stroke, fraction) {
+    const length = 2 * Math.PI * radius;
+    const node = svg("circle", {class: cls, cx: centre, cy: centre, r: radius, "stroke-width": stroke,
+      "stroke-dasharray": length.toFixed(2), "stroke-dashoffset": (length * (1 - clamp(fraction))).toFixed(2)});
+    node.dataset.length = String(length);
+    if (cls === "ring-fill" && !(fraction > 0)) node.classList.add("is-empty");
     return node;
   }
 
-  function toast(message, {error = false, action = null, duration = 3500} = {}) {
-    const box = document.querySelector(".toasts");
-    const item = el("div", {class: `toast${error ? " is-error" : ""}`, role: error ? "alert" : "status"},
-      el("span", {class: "toast-text"}, message));
-    const dismiss = () => {
-      if (!item.isConnected) return;
-      item.classList.add("is-leaving");
-      setTimeout(() => item.remove(), 200);
-    };
-    if (action) {
-      const life = Math.max(duration, 6000);
-      item.classList.add("has-action");
-      item.style.setProperty("--life", `${life}ms`);
-      item.append(el("button", {type: "button", class: "toast-action", onclick: () => { dismiss(); action.run(); }},
-        action.label));
-    }
-    box.append(item);
-    while (box.children.length > 3) box.firstElementChild.remove();
-    setTimeout(dismiss, action ? Math.max(duration, 6000) : duration);
-    return {dismiss};
+  function ring({fraction = 0, size = 40, stroke = 4, gem = null, label = null, centre = null} = {}) {
+    return multiRing({rings: [{fraction, gem}], size, stroke, gap: 0, label, centre});
   }
 
-  function error(err) {
-    const message = err && err.message ? err.message : String(err);
-    const name = err && err.archivedHabit;
-    const action = name ? {label: "Restore", run: () => App.habits.restore(name)} : null;
-    return toast(message, {error: true, duration: 5000, action});
+  function multiRing({rings, size = 140, stroke = null, gap = null, label = null, centre = null}) {
+    const count = Math.max(1, rings.length);
+    const width = stroke || Math.max(3, Math.min(10, (size * 0.36) / count - 2));
+    const space = gap === null ? Math.max(2, width * 0.45) : gap;
+    const middle = size / 2;
+    const drawing = svg("svg", {viewBox: `0 0 ${size} ${size}`, "aria-hidden": "true"});
+    rings.forEach((one, index) => {
+      const radius = middle - width / 2 - index * (width + space) - 2;
+      if (radius <= width) return;
+      const group = svg("g", {style: gemStyle(one.gem)});
+      group.append(circle("ring-track", radius, middle, width, 1), circle("ring-fill", radius, middle, width, one.fraction));
+      drawing.append(group);
+    });
+    const attrs = label ? {role: "img", "aria-label": label} : {"aria-hidden": "true"};
+    return el("div", {class: `ring${rings.length > 1 ? " multi-ring" : ""}`, style: {width: `${size}px`, height: `${size}px`}, ...attrs},
+      drawing, centre ? el("div", {class: "ring-centre"}, centre) : null);
   }
 
-  function sheet({title, content, onClose} = {}) {
-    const close = () => {
-      if (!backdrop.isConnected) return;
-      backdrop.remove();
-      document.removeEventListener("keydown", onKey);
-      if (onClose) onClose();
-    };
-    const onKey = (event) => { if (event.key === "Escape") close(); };
-    const panel = el("div", {class: "sheet", role: "dialog", "aria-modal": "true", "aria-label": title},
-      el("div", {class: "sheet-header"},
-        el("h2", {class: "sheet-title"}, title),
-        el("button", {type: "button", class: "sheet-close", "aria-label": "Close", onclick: close}, "✕")),
-      content);
-    const backdrop = el("div", {class: "sheet-backdrop", onclick: (event) => { if (event.target === backdrop) close(); }},
-      panel);
-    document.addEventListener("keydown", onKey);
-    document.body.append(backdrop);
-    return {close, panel};
+  // Move a ring's fill to a new fraction (one number, or one per ring); the CSS transition sweeps it.
+  function setRing(ringNode, fractions) {
+    const fills = [...ringNode.querySelectorAll(".ring-fill")];
+    const list = Array.isArray(fractions) ? fractions : [fractions];
+    fills.forEach((fill, index) => {
+      const fraction = clamp(list[index] ?? list[list.length - 1]);
+      const length = Number(fill.dataset.length);
+      fill.classList.toggle("is-empty", !(fraction > 0));
+      fill.setAttribute("stroke-dashoffset", (length * (1 - fraction)).toFixed(2));
+    });
   }
 
-  function emptyState({art, title, text, button}) {
+  function clamp(value) {
+    return Math.max(0, Math.min(1, Number(value) || 0));
+  }
+
+  // Placeholders -----------------------------------------------------------------------------------
+
+  function skeleton(kind = "list") {
+    const block = (cls) => el("div", {class: `skeleton-block ${cls}`});
+    const parts = {
+      today: [block("skeleton-hero"), block("skeleton-card"), block("skeleton-card"), block("skeleton-card"), block("skeleton-card")],
+      list: [block("skeleton-line"), block("skeleton-card"), block("skeleton-card"), block("skeleton-card")],
+      detail: [block("skeleton-hero"), block("skeleton-card"), block("skeleton-card")],
+    }[kind] || [block("skeleton-card")];
+    return el("div", {class: "skeleton", "aria-busy": "true", "aria-label": "Loading"}, parts);
+  }
+
+  function emptyState({icon: iconName = "sparkles", title, text = null, button: action = null, gem = null}) {
     return el("div", {class: "empty-state"},
-      el("div", {class: "empty-state-art", "aria-hidden": "true"}, art),
-      el("h2", {}, title),
+      el("span", {class: "glyph empty-state-art", style: gemStyle(gem), "aria-hidden": "true"}, icon(iconName)),
+      el("h2", {class: "heading"}, title),
       text ? el("p", {}, text) : null,
-      button ? el("button", {type: "button", class: "button button-primary", onclick: button.run}, button.label) : null);
+      action ? button({label: action.label, icon: action.icon || null, variant: "primary", onclick: action.run}) : null);
   }
 
-  function numberPad({title, unit, colour, emoji, chips = [], submit}) {
-    let typed = "";
-    const amount = el("span", {class: "pad-amount"});
-    const display = el("div", {class: "pad-display", "aria-live": "polite"},
-      emoji ? el("span", {class: "pad-emoji", "aria-hidden": "true"}, emoji) : null,
-      amount,
-      unit ? el("span", {class: "pad-unit"}, unit) : null);
-    const addButton = el("button", {type: "button", class: "button button-primary pad-submit", onclick: () => send()},
-      "Add");
-
-    const show = () => {
-      amount.textContent = typed || "0";
-      amount.classList.toggle("is-placeholder", !typed);
-      addButton.disabled = !typed;
-      const shown = typed.replace(/\.$/, "");
-      addButton.textContent = typed ? `Add ${shown}${unit ? ` ${unit}` : ""}` : "Add";
-    };
-    const press = (key) => {
-      buzz();
-      if (key === "⌫") typed = typed.slice(0, -1);
-      else if (key === ".") { if (!typed.includes(".")) typed = (typed || "0") + "."; }
-      else if (typed.replace(".", "").length < 7) typed = typed === "0" ? key : typed + key;
-      show();
-    };
-    const shake = () => {
-      display.classList.remove("is-shaking");
-      void display.offsetWidth;  // restart the animation
-      display.classList.add("is-shaking");
-    };
-    let busy = false;
-    const send = async () => {
-      if (!typed || busy) return;
-      busy = true;
-      addButton.disabled = true;
-      try {
-        await submit(typed);
-        sheetHandle.close();
-      } catch (err) {
-        shake();
-        error(err);
-        addButton.disabled = false;
-      } finally {
-        busy = false;
-      }
-    };
-
-    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "⌫"].map((key) =>
-      el("button", {type: "button", class: `pad-key${key === "⌫" ? " is-back" : ""}`,
-        "aria-label": key === "⌫" ? "Delete" : key === "." ? "Decimal point" : key,
-        onclick: () => press(key)}, key));
-    const chipRow = chips.length
-      ? el("div", {class: "pad-chips"}, chips.map((chip) =>
-        el("button", {type: "button", class: "pad-chip", onclick: () => { typed = String(chip.value); buzz(); show(); }},
-          chip.label)))
-      : null;
-    const content = el("div", {class: "pad", style: colour ? {"--c": colour} : {}},
-      display, chipRow, el("div", {class: "pad-keys"}, keys), addButton);
-
-    const onKey = (event) => {
-      if (/^[0-9.]$/.test(event.key)) press(event.key);
-      else if (event.key === "Backspace") press("⌫");
-      else if (event.key === "Enter") send();
-      else return;
-      event.preventDefault();
-    };
-    document.addEventListener("keydown", onKey);
-    const sheetHandle = sheet({title, content, onClose: () => document.removeEventListener("keydown", onKey)});
-    show();
-    return sheetHandle;
-  }
-
-  // The done ring (Today's hero) animates from its old offset; call after redrawing the panel.
-  function sweepRing(panel, fromOffset) {
-    const fill = panel && panel.querySelector(".ring-fill");
-    if (!fill || fromOffset === null || fromOffset === undefined) return;
-    const target = fill.getAttribute("stroke-dashoffset");
-    fill.setAttribute("stroke-dashoffset", fromOffset);
-    fill.getBoundingClientRect();  // apply the old offset first so the change animates
-    requestAnimationFrame(() => fill.setAttribute("stroke-dashoffset", target));
-  }
-
-  // The big celebration once a change makes every due Habit Done (the API's all_done).
-  function allDone(report) {
-    if (!report || !report.all_done) return;
-    App.ui.confetti();
-    App.ui.cheer(report.is_today ? "All done today!" : "All done that day!");
-  }
-
-  App.ui = {el, toast, error, sheet, emptyState, numberPad, sweepRing, allDone};
-
-  // Confetti, cheer and a tap buzz (ticket 02). All of them skip the motion when the user asks for less.
-  //   App.ui.confetti()                         a big burst from the top of the screen
-  //   App.ui.confetti({x, y, count: 16, power}) a small pop from a point (a tapped button)
-  //   App.ui.cheer("All done today!")           a bouncing banner with a short chime
-  //   App.ui.buzz()                             a tiny vibration where the phone supports it
-
-  const CONFETTI_COLOURS = ["#FF5C8A", "#FFB020", "#2EC4B6", "#7C4DFF", "#3A86FF", "#FF7A45", "#22C55E", "#F72585"];
+  // Motion and feedback ----------------------------------------------------------------------------
 
   function reducedMotion() {
-    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
-  function confetti({x = null, y = null, count = 140, power = 1} = {}) {
-    if (reducedMotion()) return;
-    const canvas = el("canvas", {class: "confetti", "aria-hidden": "true"});
-    const ratio = window.devicePixelRatio || 1;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-    document.body.append(canvas);
-    const context = canvas.getContext("2d");
-    context.scale(ratio, ratio);
-    const burst = x !== null;
-    const pieces = Array.from({length: count}, () => {
-      const angle = burst ? Math.random() * Math.PI * 2 : Math.PI / 2 + (Math.random() - 0.5) * 1.4;
-      const speed = (burst ? 3 + Math.random() * 4 : 6 + Math.random() * 9) * power;
-      return {
-        x: burst ? x : width * (0.15 + Math.random() * 0.7),
-        y: burst ? y : -10 - Math.random() * 40,
-        vx: Math.cos(angle) * speed * (burst ? 1 : 0.6),
-        vy: burst ? Math.sin(angle) * speed - 2 : Math.random() * 3,
-        size: (burst ? 5 : 7) + Math.random() * 6,
-        spin: Math.random() * Math.PI,
-        spinSpeed: (Math.random() - 0.5) * 0.3,
-        colour: CONFETTI_COLOURS[Math.floor(Math.random() * CONFETTI_COLOURS.length)],
-        round: Math.random() < 0.3,
-      };
-    });
-    const lifetime = burst ? 900 : 2600;
-    const started = performance.now();
-    function frame(now) {
-      const age = now - started;
-      context.clearRect(0, 0, width, height);
-      context.globalAlpha = Math.max(0, 1 - Math.max(0, age - lifetime * 0.6) / (lifetime * 0.4));
-      for (const piece of pieces) {
-        piece.vy += burst ? 0.25 : 0.18;
-        piece.vx *= 0.985;
-        piece.x += piece.vx;
-        piece.y += piece.vy;
-        piece.spin += piece.spinSpeed;
-        context.save();
-        context.translate(piece.x, piece.y);
-        context.rotate(piece.spin);
-        context.fillStyle = piece.colour;
-        if (piece.round) {
-          context.beginPath();
-          context.arc(0, 0, piece.size / 2.6, 0, Math.PI * 2);
-          context.fill();
-        } else {
-          context.fillRect(-piece.size / 2, -piece.size / 4, piece.size, piece.size / 2);
-        }
-        context.restore();
-      }
-      if (age < lifetime) requestAnimationFrame(frame);
-      else canvas.remove();
-    }
-    requestAnimationFrame(frame);
-  }
-
-  function cheer(text) {
-    document.querySelectorAll(".cheer").forEach((old) => old.remove());
-    const banner = el("div", {class: "cheer", role: "status"},
-      el("span", {class: "cheer-art", "aria-hidden": "true"}, "🎉"),
-      el("span", {class: "cheer-text"}, text));
-    document.body.append(banner);
-    chime();
-    setTimeout(() => banner.classList.add("is-leaving"), 2200);
-    setTimeout(() => banner.remove(), 2600);
-  }
-
-  // A soft three-note "ta-da" with the Web Audio API; silent where it isn't available.
-  function chime() {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    try {
-      const audio = new Audio();
-      [523.25, 659.25, 783.99, 1046.5].forEach((pitch, index) => {
-        const start = audio.currentTime + index * 0.09;
-        const tone = audio.createOscillator();
-        const volume = audio.createGain();
-        tone.type = "triangle";
-        tone.frequency.value = pitch;
-        volume.gain.setValueAtTime(0.0001, start);
-        volume.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
-        volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
-        tone.connect(volume).connect(audio.destination);
-        tone.start(start);
-        tone.stop(start + 0.4);
-      });
-      setTimeout(() => audio.close(), 1200);
-    } catch (err) {
-      // No sound is fine.
-    }
+    return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
 
   function buzz() {
-    if (navigator.vibrate && !reducedMotion()) navigator.vibrate(12);
+    if (navigator.vibrate && !reducedMotion()) navigator.vibrate(10);
   }
 
-  Object.assign(App.ui, {confetti, cheer, buzz});
+  const BLOOM_GEMS = ["#A78BFA", "#60A5FA", "#2DD4BF", "#F9A8D4"];
+
+  function celebrate(text) {
+    document.querySelectorAll(".bloom").forEach((old) => old.remove());
+    const rings = BLOOM_GEMS.map((gem, index) => el("span", {class: "bloom-ring", style: {"--gem": gem, "--delay": `${index * 140}ms`}}));
+    const node = el("div", {class: "bloom", role: "status"}, rings, text ? el("span", {class: "bloom-text"}, text) : null);
+    document.body.append(node);
+    setTimeout(() => node.remove(), 2400);
+  }
+
+  App.ui = {el, svg, icon, gemStyle, glyph, button, iconButton, card, ring, multiRing, setRing, skeleton, emptyState,
+    reducedMotion, buzz, celebrate};
 })();

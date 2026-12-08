@@ -1,20 +1,20 @@
 // Entries for measured Habits: the card's + button, the number pad, the Undo toast and the Entries sheet.
 //
-//   App.entries.button(row)            the round + button on a measured card (today.js's entryButton)
-//   App.entries.record(row)            open the number pad and record an Entry for today, or for row.day (History)
+//   App.entries.button(row)            the round + button on a measured card
+//   App.entries.record(row)            open the number pad and record an Entry for today, or for row.day (Insights)
 //   App.entries.list(row, day)         the sheet listing a Day's Entries, each with a remove button
 //
-// `row` is a card from GET /api/report. After a change the current tab reloads,
-// and the changed card's progress bar slides from where it was to where it is now.
+// `row` is a card from GET /api/report. After a change the current screen redraws in place
+// (the hero ring sweeps), the changed card pops, and the day's celebration plays when it made all Done.
 
 (function () {
   "use strict";
 
-  const {el} = App.ui;
+  const {el, icon} = App.ui;
 
   function button(row) {
     return el("button", {type: "button", class: "entry-plus", "aria-label": `Record ${row.unit || "an Entry"} for ${row.name}`,
-      onclick: (event) => { event.stopPropagation(); record(row); }}, "+");
+      onclick: (event) => { event.stopPropagation(); record(row); }}, icon("plus", {size: "lg"}));
   }
 
   function record(row) {
@@ -22,9 +22,8 @@
     App.ui.numberPad({
       title: `${row.name}`,
       unit: row.unit,
-      colour: row.colour,
-      emoji: row.emoji,
-      chips: left > 0 ? [{label: `🎯 ${format(left)} to goal`, value: format(left)}] : [],
+      habit: row,
+      chips: left > 0 ? [{label: `${format(left)} to goal`, value: format(left)}] : [],
       submit: async (amount) => {
         const result = await App.api.post("/api/entries", {habit: row.name, amount, day: row.day});
         await refresh(row, result.report);
@@ -45,7 +44,7 @@
 
   async function list(row, day) {
     const body = el("div", {class: "entries"});
-    const sheet = App.ui.sheet({title: `${row.emoji} ${row.name}`, content: body});
+    const sheet = App.ui.dialog({title: row.name, content: body});
     const draw = async () => {
       let found;
       try {
@@ -62,30 +61,31 @@
         await draw();
       }));
       body.replaceChildren(
-        el("p", {class: "entries-day"}, day ? found.day : "Today's Entries"),
+        el("p", {class: "entries-day label"}, day ? found.day : "Today's entries"),
         items.length
-          ? el("ul", {class: "entries-list", style: {"--c": row.colour}}, items)
-          : el("p", {class: "entries-empty"}, "No Entries yet. Tap + to add one ✨"),
-        day && day !== row.day ? null : el("button", {type: "button", class: "button button-primary entries-add", style: {"--c": row.colour},
-          onclick: () => { sheet.close(); record(row); }}, `＋ Add ${row.unit || "an Entry"}`));
+          ? el("ul", {class: "entries-list", style: App.ui.gemStyle(row.colour)}, items)
+          : el("p", {class: "entries-empty muted"}, "No entries yet."),
+        day && day !== row.day ? null : App.ui.button({label: `Add ${row.unit || "an entry"}`, icon: "plus", variant: "primary",
+          block: true, className: "entries-add", attrs: {style: App.ui.gemStyle(row.colour)},
+          onclick: () => { sheet.close(); record(row); }}));
     };
     await draw();
   }
 
   function entryItem(entry, remove) {
     let armed = false;
-    const removeButton = el("button", {type: "button", class: "entry-remove",
-      "aria-label": `Remove ${entry.text}${entry.time ? ` at ${entry.time}` : ""}`,
+    const label = `Remove ${entry.text}${entry.time ? ` at ${entry.time}` : ""}`;
+    const removeButton = el("button", {type: "button", class: "entry-remove", "aria-label": label,
       onclick: async () => {
         if (!armed) {
           armed = true;
           removeButton.classList.add("is-armed");
-          removeButton.textContent = "Remove?";
+          removeButton.replaceChildren("Remove?");
           setTimeout(() => {
             if (!removeButton.isConnected) return;
             armed = false;
             removeButton.classList.remove("is-armed");
-            removeButton.textContent = "✕";
+            removeButton.replaceChildren(icon("x"));
           }, 3000);
           return;
         }
@@ -96,55 +96,26 @@
           App.ui.error(err);
           removeButton.disabled = false;
         }
-      }}, "✕");
+      }}, icon("x"));
     return el("li", {class: "entry-item"},
-      el("span", {class: "entry-time"}, entry.time || "--:--"),
+      el("span", {class: "entry-time num"}, entry.time || "--:--"),
       el("span", {class: "entry-amount"}, entry.text),
       removeButton);
   }
 
-  // Reload the tab without replaying the cards' entrance (as a check-in does), slide the changed card's
-  // bar and the done ring from where they were, pop the card, and celebrate when this made it Done;
-  // `report` (POST /api/entries's) says whether that made everything Done.
+  // Redraw the screen in place, pop the changed card, and celebrate when this made everything Done;
+  // `report` (POST /api/entries's) says whether it did.
   async function refresh(row, report = null) {
-    const before = barWidth(row.name);
-    const wasDone = findCard(row.name)?.classList.contains("is-done");
-    const ring = App.panel(App.current)?.querySelector(".ring-fill");
-    const ringBefore = ring ? ring.getAttribute("stroke-dashoffset") : null;
+    const findCard = () => {
+      const panel = App.panel(App.current);
+      return panel && [...panel.querySelectorAll(".habit-card")].find((node) => node.dataset.habit === row.name);
+    };
+    const wasDone = findCard()?.classList.contains("is-done");
     await App.reload();
-    const panel = App.panel(App.current);
-    if (panel) panel.classList.add("is-settled");
-    const card = findCard(row.name);
+    const card = findCard();
     if (!card) return;
     card.classList.add("just-changed");
-    slide(card.querySelector(".progress-bar > span"), "width", before);
-    App.ui.sweepRing(panel, ringBefore);
-    if (!wasDone && card.classList.contains("is-done")) {
-      const box = card.querySelector(".entry-plus").getBoundingClientRect();
-      App.ui.confetti({x: box.left + box.width / 2, y: box.top + box.height / 2, count: 18, power: 0.9});
-      App.ui.allDone(report);
-    }
-  }
-
-  function slide(node, property, from) {
-    if (!node || from === null) return;
-    const target = node.style[property];
-    node.style.transition = "none";
-    node.style[property] = from;
-    void node.offsetWidth;
-    node.style.transition = "";
-    node.style[property] = target;
-  }
-
-  function findCard(name) {
-    const panel = App.panel(App.current);
-    return panel && [...panel.querySelectorAll(".habit-card")].find((card) => card.dataset.habit === name);
-  }
-
-  function barWidth(name) {
-    const card = findCard(name);
-    const bar = card && card.querySelector(".progress-bar > span");
-    return bar ? bar.style.width : null;
+    if (!wasDone && card.classList.contains("is-done")) App.today.allDone(report);
   }
 
   function format(number) {

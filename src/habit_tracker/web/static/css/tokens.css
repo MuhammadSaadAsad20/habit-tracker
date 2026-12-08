@@ -1,0 +1,133 @@
+/* Design tokens: "Dark luxe". Every colour, size, radius, shadow and curve the app uses lives here;
+   other stylesheets use these variables and never raw values, so the whole look tunes from one file.
+
+   Colour
+     --bg, --bg-raised             the near-black page and anything that sits directly on it (dialogs)
+     --glass, --glass-strong       translucent fills for cards and bars (layer them on --bg)
+     --glass-hover, --glass-press  the same surface hovered and pressed
+     --stroke, --stroke-strong     hairline borders; --highlight is the 1px inner top light of glass
+     --text (15:1), --text-2 (7.9:1), --text-3 (5.3:1)  on --bg; all three pass 4.5:1 on glass too
+     --ink                         dark text for a gem fill (a gem never carries light text)
+     --gem-<name>                  the 8 gems: ruby amber emerald sapphire amethyst topaz aquamarine rose
+     --accent, --accent-2          the app's own gem (Amethyst) and its partner for gradients
+     --danger, --warning, --success  Ruby, Amber and Emerald under their roles
+     --focus                       the focus ring colour
+
+   A component that shows a Habit sets `--gem: <hex>` on itself (style: {"--gem": row.colour});
+   rings, icons and glows inside it then read var(--gem). Text never sits on a gem colour.
+
+   Space   --space-1 … --space-10 = 4 8 12 16 20 24 32 40 48 64 px (the 4-point scale)
+   Radius  --radius-xs 8, --radius-sm 12, --radius-md 20, --radius-lg 28, --radius-full
+   Type    --font; sizes --text-xs 12, --text-sm 14, --text-md 16, --text-lg 20, --text-xl 28, --text-2xl 40;
+           weights --weight-regular 400, --weight-medium 500, --weight-bold 650 (only these three);
+           --tracking-display -0.02em for 20px and up; --leading-tight 1.15, --leading 1.45
+   Depth   --shadow-1 (cards), --shadow-2 (floating bars, menus), --shadow-3 (dialogs);
+           --glow(-strong) are gem halos: box-shadow: var(--glow) on an element with --gem set
+   Motion  --ease-out (most things), --ease-spring (a soft settle, no toy bounce), --ease-in (exits);
+           --dur-fast 140ms, --dur 220ms, --dur-slow 360ms, --dur-ring 900ms (ring sweeps)
+   Layout  --tap 44px (minimum target), --tab-bar-height, --content-width, --safe-top/--safe-bottom
+*/
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg: #0A0A0F;
+  --bg-raised: #14141C;
+  --glass: rgba(255, 255, 255, 0.045);
+  --glass-strong: rgba(255, 255, 255, 0.075);
+  --glass-hover: rgba(255, 255, 255, 0.07);
+  --glass-press: rgba(255, 255, 255, 0.1);
+  --glass-bar: rgba(20, 20, 28, 0.72);
+  --stroke: rgba(255, 255, 255, 0.08);
+  --stroke-strong: rgba(255, 255, 255, 0.14);
+  --highlight: rgba(255, 255, 255, 0.07);
+  --scrim: rgba(4, 4, 8, 0.62);
+
+  /* Text */
+  --text: #F4F2FA;
+  --text-2: #B0ABC0;
+  --text-3: #8C879C;
+  --ink: #0B0B10;
+
+  /* Gems, tuned for dark */
+  --gem-ruby: #FF5A7A;
+  --gem-amber: #FFB547;
+  --gem-emerald: #34D399;
+  --gem-sapphire: #60A5FA;
+  --gem-amethyst: #A78BFA;
+  --gem-topaz: #FACC15;
+  --gem-aquamarine: #2DD4BF;
+  --gem-rose: #F9A8D4;
+
+  /* Roles */
+  --accent: var(--gem-amethyst);
+  --accent-2: #7C6CF6;
+  --accent-soft: rgba(167, 139, 250, 0.16);
+  --danger: var(--gem-ruby);
+  --danger-soft: rgba(255, 90, 122, 0.14);
+  --warning: var(--gem-amber);
+  --warning-soft: rgba(255, 181, 71, 0.14);
+  --success: var(--gem-emerald);
+  --focus: #FFFFFF;
+  --gem: var(--accent);
+
+  /* Space: a 4-point scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 64px;
+
+  /* Radius */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-full: 999px;
+
+  /* Type */
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 28px;
+  --text-2xl: 40px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 650;
+  --tracking-display: -0.02em;
+  --tracking-caps: 0.08em;
+  --leading-tight: 1.15;
+  --leading: 1.45;
+
+  /* Depth: on dark, elevation is lightness plus a soft drop; gems add their own glow */
+  --shadow-1: inset 0 1px 0 var(--highlight), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: inset 0 1px 0 var(--highlight), 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-3: inset 0 1px 0 var(--highlight), 0 24px 64px rgba(0, 0, 0, 0.65);
+  --glow: 0 0 24px color-mix(in oklab, var(--gem) 32%, transparent);
+  --glow-strong: 0 0 32px color-mix(in oklab, var(--gem) 50%, transparent), 0 0 8px color-mix(in oklab, var(--gem) 40%, transparent);
+  --blur: blur(24px) saturate(1.5);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.32, 1.25, 0.6, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --dur-fast: 140ms;
+  --dur: 220ms;
+  --dur-slow: 360ms;
+  --dur-ring: 900ms;
+
+  /* Layout */
+  --tap: 44px;
+  --content-width: 480px;
+  --tab-bar-height: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
