@@ -48,7 +48,15 @@ CREATE TABLE IF NOT EXISTS entries (
     time TEXT,
     quantity REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS habit_looks (
+    habit_id INTEGER PRIMARY KEY REFERENCES habits(id) ON DELETE CASCADE,
+    colour TEXT,
+    emoji TEXT,
+    icon TEXT
+);
 """
+# habit_looks is the web app's: a Habit's chosen gem colour, icon and emoji (NULL: not chosen).
+# Neither the domain nor the CLI reads it. Databases from before icons gain the column on opening.
 
 ALL_WEEKDAYS = "0123456"
 
@@ -77,11 +85,44 @@ class Habit(NamedTuple):
     name: str
 
 
+class EntryRow(NamedTuple):
+    """One Entry as stored: its id, its time ("HH:MM", or None when backfilled) and its quantity."""
+
+    entry_id: int
+    time: str | None
+    quantity: float
+
+
+class StoredEntry(NamedTuple):
+    """One Entry found by its id: whose it is, its Day, its quantity and its time ("HH:MM", or None)."""
+
+    habit_id: int
+    day: date
+    quantity: float
+    time: str | None = None
+
+
+class ChosenLook(NamedTuple):
+    """The web app's chosen colour, emoji and icon for a Habit; None for each left automatic."""
+
+    colour: str | None = None
+    emoji: str | None = None
+    icon: str | None = None
+
+
 class Storage:
     def __init__(self, path: Path):
         self._db = sqlite3.connect(path)
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.executescript(SCHEMA)
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """Upgrade a database made before habit_looks had an icon column, in place."""
+        columns = {row[1] for row in self._db.execute("PRAGMA table_info(habit_looks)")}
+        if "icon" not in columns:
+            with self._db:
+                self._db.execute("ALTER TABLE habit_looks ADD COLUMN icon TEXT")
 
     def close(self) -> None:
         self._db.close()
@@ -121,6 +162,15 @@ class Storage:
             "SELECT id, name FROM habits WHERE folded_name = ?", (name.casefold(),)
         ).fetchone()
         return Habit(*row) if row else None
+
+    def habit_by_id(self, habit_id: int) -> Habit | None:
+        row = self._db.execute("SELECT id, name FROM habits WHERE id = ?", (habit_id,)).fetchone()
+        return Habit(*row) if row else None
+
+    def created_on(self, habit_id: int) -> date:
+        """The Day the Habit was created."""
+        row = self._db.execute("SELECT created_day FROM habits WHERE id = ?", (habit_id,)).fetchone()
+        return date.fromisoformat(row[0])
 
     def habits(self) -> list[Habit]:
         rows = self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
@@ -174,12 +224,19 @@ class Storage:
         ).fetchone()
         return total
 
-    def entries_on(self, habit_id: int, day: date) -> list[tuple[int, str | None, float]]:
-        return self._db.execute(
+    def entries_on(self, habit_id: int, day: date) -> list[EntryRow]:
+        rows = self._db.execute(
             "SELECT id, time, quantity FROM entries WHERE habit_id = ? AND day = ?"
             " ORDER BY time IS NULL, time, id",
             (habit_id, day.isoformat()),
         ).fetchall()
+        return [EntryRow(*row) for row in rows]
+
+    def entry(self, entry_id: int) -> StoredEntry | None:
+        row = self._db.execute(
+            "SELECT habit_id, day, quantity, time FROM entries WHERE id = ?", (entry_id,)
+        ).fetchone()
+        return StoredEntry(row[0], date.fromisoformat(row[1]), row[2], row[3]) if row else None
 
     def remove_entry(self, entry_id: int) -> bool:
         with self._db:
@@ -215,6 +272,24 @@ class Storage:
             (habit_id, day.isoformat(), day.isoformat()),
         ).fetchone()
         return row is not None
+
+    def chosen_look(self, habit_id: int) -> ChosenLook:
+        """The colour, emoji and icon chosen for a Habit in the web app; None for each not chosen."""
+        row = self._db.execute(
+            "SELECT colour, emoji, icon FROM habit_looks WHERE habit_id = ?", (habit_id,)
+        ).fetchone()
+        return ChosenLook(*row) if row else ChosenLook()
+
+    def set_look(self, habit_id: int, look: ChosenLook) -> None:
+        """Choose a Habit's looks; None leaves that one to its default (all None: forget the row)."""
+        with self._db:
+            if look == ChosenLook():
+                self._db.execute("DELETE FROM habit_looks WHERE habit_id = ?", (habit_id,))
+            else:
+                self._db.execute(
+                    "INSERT OR REPLACE INTO habit_looks (habit_id, colour, emoji, icon) VALUES (?, ?, ?, ?)",
+                    (habit_id, look.colour, look.emoji, look.icon),
+                )
 
     def delete_habit(self, habit_id: int) -> None:
         """Delete a Habit; its settings, archive periods, Check-ins and Entries cascade."""

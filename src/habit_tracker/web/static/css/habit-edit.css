@@ -1,0 +1,30 @@
+/* Managing a Habit (js/habit-edit.js): the typed-name Delete confirmation. The Add / Edit form is
+   css/habit-form.css; the Habits list is css/habits.css. */
+
+/* Delete confirmation */
+.delete-form { display: flex; flex-direction: column; gap: var(--space-3); padding-top: var(--space-4); text-align: center; }
+.delete-art { position: relative; align-self: center; margin-bottom: var(--space-2); }
+
+.delete-art-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--bg-raised);
+}
+
+.delete-heading { font-size: var(--text-lg); overflow-wrap: anywhere; }
+.delete-warning { color: var(--text-2); }
+.delete-warning strong { color: var(--text); font-weight: var(--weight-bold); }
+.delete-tip { display: flex; align-items: flex-start; justify-content: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-2); }
+.delete-tip .icon { margin-top: 2px; color: var(--accent); }
+.delete-form .field-label { align-self: flex-start; margin-top: var(--space-3); font-size: var(--text-sm); overflow-wrap: anywhere; text-align: left; }
+.delete-input { text-align: center; font-size: var(--text-lg); font-weight: var(--weight-bold); }
+.delete-input.is-matching { box-shadow: inset 0 0 0 2px var(--danger); }
+.delete-go:disabled { box-shadow: none; }

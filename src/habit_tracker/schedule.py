@@ -12,6 +12,13 @@ class ScheduleChoice(Enum):
     ON_THESE_WEEKDAYS = "On these weekdays"
     WEEKLY_TARGET = "N days a week"
 
+    @classmethod
+    def of(cls, settings) -> "ScheduleChoice":
+        """The choice that gives a Habit's settings their Schedule."""
+        if settings.is_weekly:
+            return cls.WEEKLY_TARGET
+        return cls.EVERY_DAY if settings.is_daily else cls.ON_THESE_WEEKDAYS
+
 
 def chosen_schedule(
     choice: ScheduleChoice, weekdays: set[int], weekly_target: int | None
@@ -22,6 +29,15 @@ def chosen_schedule(
     if choice is ScheduleChoice.WEEKLY_TARGET:
         return None, weekly_target
     return None, None
+
+
+def edited_schedule(
+    choice: ScheduleChoice, weekdays: set[int], weekly_target: int | None
+) -> tuple[set[int] | None, int | None]:
+    """As chosen_schedule, for Tracker.edit: Every day names all seven Weekdays, since edit reads None as "keep"."""
+    if choice is ScheduleChoice.EVERY_DAY:
+        return set(range(7)), None
+    return chosen_schedule(choice, weekdays, weekly_target)
 
 
 def parse_weekdays(text: str) -> set[int]:

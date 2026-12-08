@@ -1,0 +1,105 @@
+/* Habits (js/habits.js): the manage list. Active and Archived Habits in glass panels of rows, each a
+   link to Habit detail with a ⋯ menu beside it; Archived rows add a Restore pill under the text. */
+
+.habits-head { align-items: flex-end; }
+.habits-head-text { flex: 1; min-width: 0; }
+.habits-count { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--text-2); }
+.habits-note { margin: calc(-1 * var(--space-1)) var(--space-1) var(--space-3); font-size: 13px; color: var(--text-3); }
+.habits-head + .section-title { margin-top: 0; }
+
+.habits-all-archived {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  color: var(--text-2);
+}
+
+/* The panel: rows with hairlines between, inset past the icon like a settings list. */
+.habit-list { margin: 0; padding: var(--space-1) 0; list-style: none; overflow: hidden; }
+
+.habit-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-right: var(--space-1);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.habit-item + .habit-item::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 76px;
+  right: 0;
+  height: 1px;
+  background: var(--stroke);
+}
+
+.habit-item:has(.habit-row-link:hover) { background: var(--glass); }
+.habit-item:has(.habit-row-link:active) { background: var(--glass-press); }
+
+.habit-row-link {
+  --focus-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 76px;
+  padding: var(--space-3) var(--space-1) var(--space-3) var(--space-4);
+  color: inherit;
+  text-decoration: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.habit-row-link:focus-visible { outline-offset: -2px; }
+.habit-row-link-body { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+.habit-row-link-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: var(--text-md);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.habit-row-link-schedule { margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--text-2); overflow-wrap: anywhere; }
+.habit-row-link-chevron { flex-shrink: 0; color: var(--text-3); transition: transform var(--dur) var(--ease-out); }
+.habit-row-link:hover .habit-row-link-chevron { transform: translateX(2px); color: var(--text-2); }
+
+/* Archived: still readable (no fading); the icon is a little quieter and the Restore pill leads. */
+.habit-list.is-archived .glyph { filter: saturate(0.55); }
+
+.restore-pill {
+  --focus-radius: var(--radius-full);
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3) 76px;
+  padding: 0 var(--space-4) 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-full);
+  color: var(--success);
+  background: color-mix(in oklab, var(--success) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--success) 30%, transparent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition: background-color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+
+/* A 44px target around the 34px pill. */
+.restore-pill::before { content: ""; position: absolute; inset: -5px -4px; }
+.restore-pill:hover:not(:disabled) { background: color-mix(in oklab, var(--success) 20%, transparent); }
+.restore-pill:active:not(:disabled) { transform: scale(0.96); }
+.restore-pill:disabled { opacity: 0.5; }

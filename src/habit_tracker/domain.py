@@ -3,8 +3,10 @@
 import math
 from dataclasses import dataclass
 from datetime import date, time, timedelta
+from enum import StrEnum
+from typing import NamedTuple
 
-from habit_tracker.storage import ALL_WEEKDAYS, Habit, Settings, Storage
+from habit_tracker.storage import ALL_WEEKDAYS, EntryRow, Habit, Settings, Storage
 
 
 @dataclass
@@ -35,9 +37,72 @@ class RecordedEntry:
     message: str
 
 
+@dataclass(frozen=True)
+class DayEntries:
+    """A Habit's Entries on one Day, earliest first."""
+
+    habit_name: str
+    unit: str | None
+    rows: list[EntryRow]
+
+
+class Tally(NamedTuple):
+    """How many of the last few Days or Weeks counted were hit: Done, or a Weekly target met."""
+
+    hit: int
+    out_of: int
+
+
+class DayStatus(StrEnum):
+    """How a Day went, for the heatmaps; the values are what the web API sends.
+
+    For one Habit (`Tracker.day_status`): DONE, PARTIAL (some Entries, short of the Daily goal),
+    MISSED, OPEN (today, due and not Done yet), NOT_DUE, ARCHIVED, BEFORE (it was created
+    later) or FUTURE. For a whole Day across Habits (the Insights month): FULL (every due Habit
+    Done), PARTIAL (some), NONE, NOTHING_DUE or FUTURE.
+    """
+
+    DONE = "done"
+    PARTIAL = "partial"
+    MISSED = "missed"
+    OPEN = "open"
+    NOT_DUE = "not_due"
+    ARCHIVED = "archived"
+    BEFORE = "before"
+    FUTURE = "future"
+    FULL = "full"
+    NONE = "none"
+    NOTHING_DUE = "nothing_due"
+
+
+@dataclass(frozen=True)
+class FoundEntry:
+    """One Entry found by its id, with its Habit and the Unit in force on its Day."""
+
+    entry_id: int
+    habit_id: int
+    habit_name: str
+    day: date
+    time: str | None
+    quantity: float
+    unit: str | None
+
+
 class HabitError(Exception):
     """A user error, reported back as a one-line message."""
 
+
+class ArchivedHabitError(HabitError):
+    """A record refused because its Habit is Archived; `habit_name` says which, so a front end can offer Restore."""
+
+    def __init__(self, message: str, habit_name: str):
+        super().__init__(message)
+        self.habit_name = habit_name
+
+
+WEEKLY_TARGET_RANGE = "A Weekly target must be between 1 and 7."
+DAILY_GOAL_MUST_BE_POSITIVE = "A Daily goal must be a number greater than zero."
+PICK_A_WEEKDAY = "Pick at least one day of the week."
 
 KEEP = object()
 """Passed to Tracker.edit for a setting that should stay as it is."""
@@ -64,13 +129,19 @@ def _check_not_future(day: date, today: date) -> None:
         raise HabitError(f"{day.isoformat()} is in the future.")
 
 
+def _check_some_weekdays(weekdays: set[int] | None) -> None:
+    """Refuse Weekdays given as none at all (None means none were given)."""
+    if weekdays is not None and not weekdays:
+        raise HabitError(PICK_A_WEEKDAY)
+
+
 def _check_settings(settings: Settings) -> None:
     if settings.daily_goal is not None and settings.unit is None:
         raise HabitError("A Daily goal needs a Unit: add --unit, e.g. --unit pages.")
     if settings.daily_goal is not None and not _is_positive_number(settings.daily_goal):
-        raise HabitError("A Daily goal must be a number greater than zero.")
+        raise HabitError(DAILY_GOAL_MUST_BE_POSITIVE)
     if settings.weekly_target is not None and not 1 <= settings.weekly_target <= 7:
-        raise HabitError("A Weekly target must be between 1 and 7.")
+        raise HabitError(WEEKLY_TARGET_RANGE)
 
 
 class Tracker:
@@ -91,8 +162,7 @@ class Tracker:
         self._check_name_free(name)
         if weekly_target is not None and weekdays is not None:
             raise HabitError("Give a Habit Weekdays or a Weekly target, not both.")
-        if weekdays is not None and not weekdays:
-            raise HabitError("Pick at least one day of the week.")
+        _check_some_weekdays(weekdays)
         days = ALL_WEEKDAYS if weekdays is None else _weekday_digits(weekdays)
         settings = Settings(days, unit, daily_goal, weekly_target)
         _check_settings(settings)
@@ -112,6 +182,7 @@ class Tracker:
         """Change a Habit's settings from today on; earlier Days keep the settings they had."""
         habit_id, habit_name = self._habit(name)
         settings = self._storage.settings_on(habit_id, today)
+        _check_some_weekdays(weekdays)
         if weekdays is not None:
             settings = settings._replace(weekdays=_weekday_digits(weekdays), weekly_target=None)
         if weekly_target is not None:
@@ -201,18 +272,34 @@ class Tracker:
         message = f"Recorded an Entry of {quantity:g} {unit} for {habit_name} on {day.isoformat()}."
         return RecordedEntry(entry_id, message)
 
-    def entries(self, name: str, day: date) -> list[str]:
-        """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
+    def day_entries(self, name: str, day: date) -> "DayEntries":
+        """A Day's Entries for a Habit: its name, its Unit that Day and each Entry's id, time and quantity."""
         habit_id, habit_name = self._habit(name)
         settings = self._storage.settings_on(habit_id, day)
-        unit = f" {settings.unit}" if settings and settings.unit else ""
-        rows = self._storage.entries_on(habit_id, day)
-        if not rows:
-            return [f"No Entries for {habit_name} on {day.isoformat()}."]
+        unit = settings.unit if settings else None
+        return DayEntries(habit_name, unit, self._storage.entries_on(habit_id, day))
+
+    def entries(self, name: str, day: date) -> list[str]:
+        """A Day's Entries for a Habit, one line each, with the id to unlog it by."""
+        found = self.day_entries(name, day)
+        unit = f" {found.unit}" if found.unit else ""
+        if not found.rows:
+            return [f"No Entries for {found.habit_name} on {day.isoformat()}."]
         return [
-            f"#{entry_id}  {at or '--:--'}  {quantity:g}{unit}"
-            for entry_id, at, quantity in rows
+            f"#{row.entry_id}  {row.time or '--:--'}  {row.quantity:g}{unit}"
+            for row in found.rows
         ]
+
+    def entry(self, entry_id: int) -> FoundEntry | None:
+        """The Entry with this id, its Habit and its Unit that Day; None when there is none."""
+        stored = self._storage.entry(entry_id)
+        if stored is None:
+            return None
+        settings = self._storage.settings_on(stored.habit_id, stored.day)
+        return FoundEntry(
+            entry_id, stored.habit_id, self._storage.habit_by_id(stored.habit_id).name,
+            stored.day, stored.time, stored.quantity, settings.unit if settings else None,
+        )
 
     def remove_entry(self, entry_id: int) -> str:
         if not self._storage.remove_entry(entry_id):
@@ -230,9 +317,10 @@ class Tracker:
         if self._storage.settings_on(habit_id, day) is None:
             raise HabitError(f"{day.isoformat()} is before {habit_name} was created.")
         if self._storage.is_archived(habit_id) or self._storage.was_archived_on(habit_id, day):
-            raise HabitError(
+            raise ArchivedHabitError(
                 f"{habit_name} is Archived, so it takes no records."
-                f" Restore it first with: habit restore {habit_name}"
+                f" Restore it first with: habit restore {habit_name}",
+                habit_name,
             )
 
     def _habit(self, name: str) -> Habit:
@@ -281,6 +369,18 @@ class Tracker:
             day += timedelta(days=1)
         return False
 
+    def _week_met(
+        self, habit_id: int, monday: date, last_day: date, target: int, under_way: bool
+    ) -> bool | None:
+        """How a Weekly target's Week went, through `last_day`: True if the target was met,
+        False if it fell short, and None if it isn't judged, being still `under_way` or partly
+        Archived or before the Habit was created. A Week not judged neither extends nor breaks a Streak."""
+        if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
+            return True
+        if under_way or self._week_is_partial(habit_id, monday, last_day):
+            return None
+        return False
+
     def _weekly_streak(self, habit_id: int, day: date) -> int:
         """Consecutive Weeks that met the Weekly target, walking back from the given Day's Week.
 
@@ -293,12 +393,10 @@ class Tracker:
             target = self._storage.settings_on(habit_id, last_day).weekly_target
             if target is None:
                 break  # A switch from Weekdays: the Streak counts from the switch on.
-            if self._done_in_week(habit_id, last_day, week_of=monday) >= target:
-                streak += 1
-            elif last_day == day or self._week_is_partial(habit_id, monday, last_day):
-                pass
-            else:
+            met = self._week_met(habit_id, monday, last_day, target, under_way=last_day == day)
+            if met is False:
                 break
+            streak += bool(met)
             monday -= timedelta(weeks=1)
             last_day = monday + timedelta(days=6)
         return streak
@@ -320,6 +418,109 @@ class Tracker:
                     break
             day -= timedelta(days=1)
         return streak
+
+    def current_streak(self, name: str, today: date) -> int:
+        """The Habit's Streak as the Daily Report gives it today: in Weeks for a Weekly target, else in Days."""
+        habit_id, _ = self._habit(name)
+        settings = self._storage.settings_on(habit_id, today)
+        if settings is None:
+            return 0
+        if settings.is_weekly:
+            return self._weekly_streak(habit_id, today)
+        return self._weekdays_streak(habit_id, today)
+
+    def best_streak(self, name: str, today: date) -> int:
+        """The longest Streak the Habit has had, up to today, by the same rules as the current one.
+
+        Walks forward from the Day it was created; a switch between Weekdays and a Weekly target
+        starts a new run, as it does for the current Streak."""
+        habit_id, _ = self._habit(name)
+        best = run = 0
+        weekly = None
+        day = self._storage.created_on(habit_id)
+        while day <= today:
+            settings = self._storage.settings_on(habit_id, day)
+            if settings.is_weekly != weekly:
+                run, weekly = 0, settings.is_weekly
+            if weekly and (day.weekday() == 6 or day == today):  # A Week's end, or this Week so far.
+                monday = day - timedelta(days=day.weekday())
+                met = self._week_met(habit_id, monday, day, settings.weekly_target, under_way=day == today)
+                run = 0 if met is False else run + bool(met)
+            elif not weekly and self._is_due(habit_id, day):
+                if self._is_done(habit_id, day):
+                    run += 1
+                elif day != today:
+                    run = 0
+            best = max(best, run)
+            day += timedelta(days=1)
+        return max(best, self.current_streak(name, today))
+
+    def recent_done(self, name: str, today: date, due_days: int = 30) -> Tally:
+        """How many of the Habit's last `due_days` due Days were Done, out of how many were due.
+
+        Days it wasn't due (Archived ones too) don't count. Today is still under way, so it
+        counts only once Done; a young Habit counts the due Days it has had."""
+        habit_id, _ = self._habit(name)
+        created = self._storage.created_on(habit_id)
+        done = due = 0
+        day = today
+        while day >= created and due < due_days:
+            if self._is_due(habit_id, day):
+                finished = self._is_done(habit_id, day)
+                if finished or day != today:
+                    due += 1
+                    done += finished
+            day -= timedelta(days=1)
+        return Tally(done, due)
+
+    def recent_weeks_met(self, name: str, today: date, weeks: int = 4) -> Tally:
+        """How many of a Weekly target's last `weeks` Weeks judged met the target, out of how many.
+
+        Judged as the Streak judges them: this Week is still under way, so it counts only once met;
+        a short Week that was partly Archived or before the Habit was created is left out; and only
+        Weeks since the latest switch to a Weekly target count."""
+        habit_id, _ = self._habit(name)
+        met = counted = 0
+        monday = today - timedelta(days=today.weekday())
+        last_day = today
+        while counted < weeks and (settings := self._storage.settings_on(habit_id, last_day)) is not None:
+            if settings.weekly_target is None:
+                break
+            week = self._week_met(habit_id, monday, last_day, settings.weekly_target, under_way=last_day == today)
+            if week is not None:
+                met += week
+                counted += 1
+            monday -= timedelta(weeks=1)
+            last_day = monday + timedelta(days=6)
+        return Tally(met, counted)
+
+    def day_status(self, name: str, day: date, today: date) -> DayStatus:
+        """How a Day went for the Habit, for a heatmap (see DayStatus).
+
+        A Weekly target's undone Day is MISSED only in a finished Week that fell short of the
+        target; on its own it was no miss."""
+        habit_id, _ = self._habit(name)
+        if day > today:
+            return DayStatus.FUTURE
+        settings = self._storage.settings_on(habit_id, day)
+        if settings is None:
+            return DayStatus.BEFORE
+        if self._storage.was_archived_on(habit_id, day):
+            return DayStatus.ARCHIVED
+        if self._is_done(habit_id, day):
+            return DayStatus.DONE
+        if self._storage.entries_total(habit_id, day) > 0:
+            return DayStatus.PARTIAL
+        if not self._is_due(habit_id, day):
+            return DayStatus.NOT_DUE
+        if day == today:
+            return DayStatus.OPEN
+        if settings.is_weekly:
+            sunday = day + timedelta(days=6 - day.weekday())
+            week_over = sunday < today
+            if not week_over or self._done_in_week(habit_id, sunday, week_of=day) >= settings.weekly_target:
+                return DayStatus.NOT_DUE
+        return DayStatus.MISSED
 
     def daily_report(self, day: date, today: date) -> DailyReport:
         _check_not_future(day, today)

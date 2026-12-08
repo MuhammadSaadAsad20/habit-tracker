@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0B0B10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Habits">
+  <title>Habits</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preload" href="fonts/PlusJakartaSans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Tokens, then the base and shared components, the shell, then one stylesheet per screen. -->
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <link rel="stylesheet" href="css/today.css">
+  <link rel="stylesheet" href="css/entries.css">
+  <link rel="stylesheet" href="css/habits.css">
+  <link rel="stylesheet" href="css/habit-form.css">
+  <link rel="stylesheet" href="css/habit-edit.css">
+  <link rel="stylesheet" href="css/habit-detail.css">
+  <link rel="stylesheet" href="css/history.css">
+</head>
+<body>
+  <!-- js/router.js adds one <section class="screen"> per screen here. -->
+  <main class="app"></main>
+
+  <button type="button" class="fab" aria-label="Add habit" hidden>
+    <svg class="icon" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#plus"></use></svg>
+  </button>
+
+  <nav class="tab-bar" aria-label="Main">
+    <a class="tab" href="#/today" data-tab="today">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#sun"></use></svg>
+      <span>Today</span>
+    </a>
+    <a class="tab" href="#/habits" data-tab="habits">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#list-checks"></use></svg>
+      <span>Habits</span>
+    </a>
+    <a class="tab" href="#/insights" data-tab="insights">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="icons/sprite.svg#chart-no-axes-column"></use></svg>
+      <span>Insights</span>
+    </a>
+  </nav>
+
+  <div class="toast-slot" role="status" aria-live="polite"></div>
+
+  <!-- core (App, api), components, overlays and the router first; then one script per screen; then start. -->
+  <script src="js/core.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/overlays.js"></script>
+  <script src="js/router.js"></script>
+  <script src="js/entries.js"></script>
+  <script src="js/today.js"></script>
+  <script src="js/habits.js"></script>
+  <script src="js/habit-edit.js"></script>
+  <script src="js/habit-form.js"></script>
+  <script src="js/habit-detail.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
