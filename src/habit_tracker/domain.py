@@ -410,6 +410,36 @@ class Tracker:
             day -= timedelta(days=1)
         return done, due
 
+    def day_status(self, name: str, day: date, today: date) -> str:
+        """How a Day went for the Habit, for a heatmap: "done", "partial" (some Entries, short of
+        the Daily goal), "missed", "open" (today, due and not Done yet), "not_due", "archived",
+        "before" (it was created later) or "future".
+
+        A Weekly target's undone Day is "missed" only in a finished Week that fell short of the
+        target; on its own it was no miss."""
+        habit_id, _ = self._habit(name)
+        if day > today:
+            return "future"
+        settings = self._storage.settings_on(habit_id, day)
+        if settings is None:
+            return "before"
+        if self._storage.was_archived_on(habit_id, day):
+            return "archived"
+        if self._is_done(habit_id, day):
+            return "done"
+        if self._storage.entries_total(habit_id, day) > 0:
+            return "partial"
+        if not self._is_due(habit_id, day):
+            return "not_due"
+        if day == today:
+            return "open"
+        if settings.is_weekly:
+            sunday = day + timedelta(days=6 - day.weekday())
+            week_over = sunday < today
+            if not week_over or self._done_in_week(habit_id, sunday, week_of=day) >= settings.weekly_target:
+                return "not_due"
+        return "missed"
+
     def daily_report(self, day: date, today: date) -> DailyReport:
         _check_not_future(day, today)
         report = DailyReport(day, due=[], not_due=[])

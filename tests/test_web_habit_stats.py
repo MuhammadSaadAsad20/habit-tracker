@@ -108,3 +108,78 @@ def test_archived_days_are_not_counted(web, cli, clock):
     # Tue to Fri were Archived: neither due nor missed, and the Streak carries on.
     assert (stats["completion"]["done"], stats["completion"]["due"]) == (2, 2)
     assert stats["streak"]["current"] == 2
+
+
+def test_the_heatmap_gives_12_weeks_of_days_with_statuses(web, cli, clock):
+    start = datetime(2027, 1, 4)  # A Monday.
+    _at(clock, start)
+    cli("add Run --days mon,tue,wed,thu --unit km --goal 5")
+    cli("log Run 5")                       # Mon 4: Done
+    _at(clock, start + timedelta(days=1))
+    cli("log Run 2")                       # Tue 5: some, short of the goal
+    _at(clock, start + timedelta(days=2))
+    cli("archive Run")                     # Wed 6 and Thu 7: Archived
+    _at(clock, start + timedelta(days=4))
+    cli("restore Run")
+    _at(clock, start + timedelta(days=7))
+    cli("log Run 1")                       # Mon 11: some
+    _at(clock, start + timedelta(days=8))  # Tue 12 is today, nothing yet
+
+    heatmap = web.get("/api/habits/1/stats").json["heatmap"]
+    days = heatmap["days"]
+    status = {day["day"]: day["status"] for day in days}
+
+    assert len(days) == 84
+    assert (days[0]["day"], days[-1]["day"]) == ("2026-10-26", "2027-01-17")  # A Monday to this Sunday
+    assert status["2027-01-03"] == "before"
+    assert status["2027-01-04"] == "done"
+    assert status["2027-01-05"] == "partial"
+    assert status["2027-01-06"] == "archived"
+    assert status["2027-01-07"] == "archived"
+    assert status["2027-01-08"] == "not_due"
+    assert status["2027-01-11"] == "partial"
+    assert status["2027-01-12"] == "open"
+    assert status["2027-01-13"] == "future"
+    assert next(day for day in days if day["day"] == "2027-01-04")["label"] == "Mon 4 Jan: Done"
+
+
+def test_a_due_day_left_undone_is_missed_and_a_day_done_when_not_due_is_still_done(web, cli, clock):
+    start = datetime(2027, 1, 4)
+    _at(clock, start)
+    cli("add Swim --days mon")
+    _at(clock, start + timedelta(days=2))
+    cli("checkin Swim")                    # Wed 6: not due, but Done
+    _at(clock, start + timedelta(days=8))
+
+    status = {day["day"]: day["status"] for day in web.get("/api/habits/1/stats").json["heatmap"]["days"]}
+
+    assert status["2027-01-04"] == "missed"
+    assert status["2027-01-06"] == "done"
+    assert status["2027-01-11"] == "missed"
+
+
+def test_a_weekly_targets_undone_days_are_missed_only_in_a_week_that_fell_short(web, cli, clock):
+    start = datetime(2027, 1, 4)
+    _at(clock, start)
+    cli("add Gym --weekly 2")
+    for offset in (1, 3):                  # Week 1: Tue and Thu, target met
+        _at(clock, start + timedelta(days=offset))
+        cli("checkin Gym")
+    _at(clock, start + timedelta(days=8))  # Week 2: nothing by Tue 12...
+    cli("checkin Gym")
+    _at(clock, start + timedelta(days=16))  # ...and only Tue 12 by its end; now Wed 20
+
+    status = {day["day"]: day["status"] for day in web.get("/api/habits/1/stats").json["heatmap"]["days"]}
+
+    assert [status[f"2027-01-0{d}"] for d in (4, 5, 6)] == ["not_due", "done", "not_due"]
+    assert [status[f"2027-01-1{d}"] for d in (1, 2, 3)] == ["missed", "done", "missed"]
+    assert [status["2027-01-18"], status["2027-01-20"]] == ["not_due", "open"]
+
+
+def test_an_unknown_habit_has_no_stats(web, cli):
+    cli("add Read")
+
+    for url in ("/api/habits/99/stats", "/api/habits/Read/stats", "/api/habits/0/stats"):
+        response = web.get(url)
+        assert response.status == 404
+        assert response.json == {"error": "No such Habit."}
