@@ -94,11 +94,12 @@ class EntryRow(NamedTuple):
 
 
 class StoredEntry(NamedTuple):
-    """One Entry found by its id: whose it is, its Day and its quantity."""
+    """One Entry found by its id: whose it is, its Day, its quantity and its time ("HH:MM", or None)."""
 
     habit_id: int
     day: date
     quantity: float
+    time: str | None = None
 
 
 class ChosenLook(NamedTuple):
@@ -233,9 +234,9 @@ class Storage:
 
     def entry(self, entry_id: int) -> StoredEntry | None:
         row = self._db.execute(
-            "SELECT habit_id, day, quantity FROM entries WHERE id = ?", (entry_id,)
+            "SELECT habit_id, day, quantity, time FROM entries WHERE id = ?", (entry_id,)
         ).fetchone()
-        return StoredEntry(row[0], date.fromisoformat(row[1]), row[2]) if row else None
+        return StoredEntry(row[0], date.fromisoformat(row[1]), row[2], row[3]) if row else None
 
     def remove_entry(self, entry_id: int) -> bool:
         with self._db:

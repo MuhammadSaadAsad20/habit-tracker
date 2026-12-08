@@ -2,7 +2,7 @@
 //
 //   App.entries.button(row)            the round + button on a measured card
 //   App.entries.record(row)            open the number pad and record an Entry for today, or for row.day (Insights)
-//   App.entries.list(row, day)         the sheet listing a Day's Entries, each with a remove button
+//   App.entries.list(row, day)         the sheet listing a Day's Entries, each with a remove button (and Undo)
 //
 // `row` is a card from GET /api/report. After a change the current screen redraws in place
 // (the hero ring sweeps), the changed card pops, and the day's celebration plays when it made all Done.
@@ -45,6 +45,17 @@
     }
   }
 
+  // The toast's Undo after a removal: put the Entry back on its own Day at its own time (DELETE's `restore`).
+  async function restore(row, body) {
+    try {
+      const result = await App.api.post("/api/entries", body);
+      await refresh(row, result.report);
+      App.ui.toast(result.message);
+    } catch (err) {
+      App.ui.error(err);
+    }
+  }
+
   async function list(row, day) {
     const body = el("div", {class: "entries"});
     const sheet = App.ui.dialog({title: row.name, content: body});
@@ -59,12 +70,16 @@
       }
       const items = found.entries.map((entry) => entryItem(entry, async () => {
         const result = await App.api.delete(`/api/entries/${entry.id}`);
-        App.ui.toast(result.message);
         await refresh(row);
         await draw();
+        App.ui.toast(result.message, {action: {label: "Undo", run: async () => {
+          await restore(row, result.restore);
+          if (sheet.node.isConnected) await draw();
+        }}});
       }));
       body.replaceChildren(
-        el("p", {class: "entries-day label"}, day ? found.day : "Today's entries"),
+        el("p", {class: "entries-day label"},
+          found.day_label === "today" ? "Today's entries" : `Entries for ${found.day_label}`),
         items.length
           ? el("ul", {class: "entries-list", style: App.ui.gemStyle(row.colour)}, items)
           : el("p", {class: "entries-empty muted"}, "No entries yet."),

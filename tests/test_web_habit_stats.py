@@ -92,6 +92,50 @@ def test_a_young_habit_rates_the_due_days_it_has_and_today_only_once_done(web, c
     assert (completion["done"], completion["due"]) == (2, 3)
 
 
+def test_a_weekly_target_rates_the_weeks_that_met_it(web, cli, clock):
+    start = datetime(2027, 1, 4)  # A Monday.
+    _at(clock, start)
+    cli("add Gym --weekly 2")
+    # Five Weeks running, each met on its Monday and Tuesday: a 5-Week Streak.
+    for week in range(5):
+        for offset in (0, 1):
+            _at(clock, start + timedelta(weeks=week, days=offset))
+            cli("checkin Gym")
+    _at(clock, start + timedelta(weeks=5, days=2))  # Wednesday of Week 6, nothing done yet.
+
+    stats = web.get("/api/habits/1/stats").json
+
+    # The last 4 finished Weeks all met the target; this Week is still under way, so it isn't counted.
+    assert stats["streak"]["current"] == 5
+    assert stats["completion"] == {"done": 4, "due": 4, "rate": 1.0, "in_weeks": True}
+
+
+def test_a_weekly_targets_short_week_counts_against_it_and_this_week_counts_once_met(web, cli, clock):
+    start = datetime(2027, 1, 4)
+    _at(clock, start)
+    cli("add Gym --weekly 2")
+    _at(clock, start + timedelta(days=1))
+    cli("checkin Gym")                    # Week 1: only 1 of 2, a short Week.
+    for offset in (7, 8):                 # Week 2: met.
+        _at(clock, start + timedelta(days=offset))
+        cli("checkin Gym")
+    for offset in (14, 15):               # Week 3 (this Week): met already.
+        _at(clock, start + timedelta(days=offset))
+        cli("checkin Gym")
+
+    completion = web.get("/api/habits/1/stats").json["completion"]
+
+    assert completion == {"done": 2, "due": 3, "rate": 2 / 3, "in_weeks": True}
+
+
+def test_a_weekdays_habit_rates_days(web, cli, clock):
+    _at(clock, datetime(2027, 1, 4))
+    cli("add Read")
+    cli("checkin Read")
+
+    assert web.get("/api/habits/1/stats").json["completion"]["in_weeks"] is False
+
+
 def test_archived_days_are_not_counted(web, cli, clock):
     start = datetime(2027, 1, 4)
     _at(clock, start)

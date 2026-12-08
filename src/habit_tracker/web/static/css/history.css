@@ -1,4 +1,4 @@
-/* Insights (js/history.js): the sticky week strip, the month heatmap, the month summary, and the Day
+/* Insights (js/history.js): the sticky week strip, the month heatmap, the month totals, and the Day
    view's amber editing banner.
 
    A Day's status is shown by shape as well as tint (.mark):
@@ -129,6 +129,8 @@
   transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out);
 }
 
+/* On a 375px phone a tile is about 40px wide; its target reaches into the 6px gaps to make 44. */
+.cal-day::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: max(100%, var(--tap)); transform: translateX(-50%); }
 .cal-day:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--stroke-strong); }
 .cal-day:active:not(:disabled) { transform: scale(0.92); }
 .cal-number { font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1; }
@@ -177,16 +179,16 @@
 .legend-item { display: inline-flex; align-items: center; gap: 6px; }
 .legend-item.is-full .mark { --tone: var(--gem-amethyst); }
 
-/* Month summary ----------------------------------------------------------------------------------- */
+/* Month totals ----------------------------------------------------------------------------------- */
 
-.month-summary { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); padding: var(--space-4); }
-.month-summary.is-empty { justify-content: center; }
-.month-summary p { margin: 0; }
-.summary-text { flex: 1; min-width: 0; }
-.summary-lead { font-weight: var(--weight-medium); line-height: 1.35; }
-.summary-detail { display: flex; align-items: center; gap: 6px; margin-top: var(--space-1) !important; font-size: var(--text-sm); }
-.summary-detail .icon { color: var(--gem-amber); }
-.summary-percent { font-size: 13px; font-weight: var(--weight-bold); }
+.month-totals { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); padding: var(--space-4); }
+.month-totals.is-empty { flex-direction: column; justify-content: center; gap: var(--space-3); text-align: center; }
+.month-totals p { margin: 0; }
+.totals-text { flex: 1; min-width: 0; }
+.totals-lead { font-weight: var(--weight-medium); line-height: 1.35; }
+.totals-detail { display: flex; align-items: center; gap: 6px; margin-top: var(--space-1) !important; font-size: var(--text-sm); }
+.totals-detail .icon { color: var(--gem-amber); }
+.totals-percent { font-size: 13px; font-weight: var(--weight-bold); }
 
 .insights-tip { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin: var(--space-5) 0 0; font-size: var(--text-sm); }
 

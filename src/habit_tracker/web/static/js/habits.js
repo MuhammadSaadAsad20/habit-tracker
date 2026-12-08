@@ -32,11 +32,11 @@
   function draw(habits) {
     const {active, archived} = habits;
     const total = active.length + archived.length;
-    const summary = [`${active.length} active`, archived.length ? `${archived.length} archived` : null].filter(Boolean).join(" · ");
+    const counts = [`${active.length} active`, archived.length ? `${archived.length} archived` : null].filter(Boolean).join(" · ");
     const header = el("div", {class: "screen-head habits-head"},
       el("div", {class: "habits-head-text"},
         el("h1", {class: "title"}, "Habits"),
-        total ? el("p", {class: "habits-summary"}, summary) : null));
+        total ? el("p", {class: "habits-count"}, counts) : null));
     if (!total) {
       return [header, App.ui.emptyState({
         icon: "list-checks",
@@ -69,14 +69,14 @@
 
   function item(habit, archived) {
     const items = () => menuItems(habit, archived);
-    const link = el("a", {class: "habit-link", href: `#/habit/${habit.id}`, dataset: {focusKey: `open:${habit.id}`},
+    const link = el("a", {class: "habit-row-link", href: `#/habit/${habit.id}`, dataset: {focusKey: `open:${habit.id}`},
       style: App.ui.gemStyle(habit.colour)},
     glyph(habit, {size: 44}),
-    el("span", {class: "habit-link-body"},
-      el("span", {class: "habit-link-name"}, habit.name),
-      el("span", {class: "habit-link-schedule"}, habit.description),
+    el("span", {class: "habit-row-link-body"},
+      el("span", {class: "habit-row-link-name"}, habit.name),
+      el("span", {class: "habit-row-link-schedule"}, habit.description),
       archived ? el("span", {class: "visually-hidden"}, ", Archived") : null),
-    icon("chevron-right", {className: "habit-link-chevron"}));
+    icon("chevron-right", {className: "habit-row-link-chevron"}));
     App.ui.longPress(link, (point) => App.ui.menu(point, items()));
 
     const more = menuButton({label: `More for ${habit.name}`, items});

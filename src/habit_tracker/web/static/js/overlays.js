@@ -51,6 +51,7 @@
     const finish = () => {
       if (finished) return;
       finished = true;
+      if (node.contains(document.querySelector(".toast-slot"))) placeToastSlot(node);
       if (node.open) node.close();
       node.remove();
       const index = stack.indexOf(handle);
@@ -283,8 +284,19 @@
       },
     };
     current = handle;
+    placeToastSlot();
     slot.replaceChildren(item);
     return handle;
+  }
+
+  // A modal dialog makes the rest of the page inert and sits above it, so a toast (and its Undo)
+  // raised while one is open goes inside the top dialog; it returns to the page when that closes.
+  function placeToastSlot(leaving = null) {
+    const slot = document.querySelector(".toast-slot");
+    if (!slot) return;
+    const open = stack.filter((handle) => handle.node !== leaving);
+    const host = open.length ? open[open.length - 1].node : document.body;
+    if (slot.parentElement !== host) host.append(slot);
   }
 
   function error(err) {

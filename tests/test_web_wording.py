@@ -60,7 +60,7 @@ def test_removing_an_entry_says_how_much_went_not_its_id(web, cli):
     removed = web.delete(f"/api/entries/{entry_id}")
     again = web.delete(f"/api/entries/{entry_id}")
 
-    assert (removed.status, removed.json) == (200, {"message": "Removed 15 pages from Read"})
+    assert (removed.status, removed.json["message"]) == (200, "Removed 15 pages from Read")
     assert (again.status, again.json) == (400, {"error": "That Entry was already removed."})
 
 

@@ -65,7 +65,7 @@ def get_month(request: Request, context: Context):
         "first_weekday": first.weekday(),  # Monday is 0: the grid's blank cells before the 1st
         "previous": f"{last_of_previous:%Y-%m}" if had_habits_before else None,
         "next": f"{next_first:%Y-%m}" if next_first <= today else None,
-        "summary": {
+        "totals": {
             "done": done,
             "due": due,
             "percent": round(100 * done / due) if due else None,

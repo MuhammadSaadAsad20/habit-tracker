@@ -83,6 +83,67 @@ the time, so old reports and streaks don't change (see
 
 Run `habit --help` or `habit <command> --help` for every option.
 
+## The web app (and your phone)
+
+The same habits, on the same database, in a dark, phone-first web app: check
+in and log from Today, open a habit for its streaks, 12-week heatmap and
+entries, manage everything from the Habits tab, and backfill missed days from
+Insights.
+
+```sh
+habit-web                                # serve on this PC and your Wi-Fi
+python -m habit_tracker.web              # the same, if habit-web isn't on PATH
+habit-web --local                        # this PC only (binds 127.0.0.1)
+habit-web --port 8080                    # another port (default 8765)
+```
+
+It prints two addresses:
+
+```text
+Habit tracker web app
+  On this PC:  http://localhost:8765
+  On your phone (same Wi-Fi):  http://192.168.1.23:8765
+```
+
+**On your phone:** join the same Wi-Fi as the PC and open the second address.
+To use it like an app, add it to your home screen (Safari: Share, then *Add to
+Home Screen*; Chrome: menu, then *Add to Home screen* or *Install app*). It
+opens full screen with a dark icon and status bar. If the phone can't connect,
+allow Python through the PC's firewall for private networks. The server has to
+keep running on the PC while you use it.
+
+Where things are:
+
+- **Today:** tap ○ to check in, or **+** on a measured habit to log an amount.
+  Every card has a **⋯** menu (Log entry, View entries, Edit, Archive, Delete);
+  a long press opens it too. Tap a card to open the habit.
+- **A habit:** streaks, completion and a heatmap (tap a day to see it), that
+  day's entries with remove and Undo, and a **Manage** section: Edit, Archive
+  or Restore, Delete.
+- **Habits:** every habit with a **⋯** menu; archived ones have **Restore**.
+- **Insights:** a month calendar; tap a past day to fill it in.
+
+### Security
+
+The web app has **no login**. By default it listens on your Wi-Fi so your
+phone can reach it, which means anyone on the same network can open it and
+change your habits. On a network you don't trust, run `habit-web --local`.
+
+What it does to stay safe on a home network:
+
+- It serves only its own files, from a list made at start-up; any other path
+  is a 404, so it can't be used to read other files on the PC.
+- It answers only to `localhost`, `127.0.0.1`, `[::1]` and the Wi-Fi address it
+  prints, which stops DNS-rebinding tricks.
+- Changes must be same-origin JSON (`Content-Type: application/json`), so
+  other websites you visit can't change your data.
+- Request bodies over 16 KB are refused (413) and malformed ones get a 400.
+- Every response carries `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer` and a strict Content Security Policy that
+  also forbids framing, so the Delete flow can't be clickjacked.
+
+It is plain HTTP and meant for your own network, not the internet.
+
 ## How streaks work
 
 - **Daily and weekday habits:** the streak counts consecutive due days that
@@ -126,5 +187,10 @@ Code. It went through the full flow, and the record of each step is in the repo:
 5. **Code review and PR:** two rounds of review fixes, then
    [the PR write-up](.scratch/habit-tracker-v1/pr.md).
 
-The code is in three files: `cli.py` (commands and output), `domain.py` (the
-rules for due, done and streaks) and `storage.py` (SQLite).
+The core is in three files: `cli.py` (commands and output), `domain.py` (the
+rules for due, done and streaks) and `storage.py` (SQLite). The web app is
+`web/` (a standard-library WSGI server and JSON API) with its page in
+`web/static/` (plain HTML, CSS and JavaScript, no build step); its redesign
+went through the same flow in
+[.scratch/habit-tracker-premium-web/](.scratch/habit-tracker-premium-web/).
+`tools/` holds the scripts that build the icon sprite and the app icons.
