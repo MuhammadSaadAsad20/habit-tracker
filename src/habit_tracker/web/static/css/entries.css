@@ -28,7 +28,6 @@
 /* The progress text on a measured card is a button to its Entries: 44px tall to tap, compact to see. */
 .habit-progress.is-tappable {
   position: relative;
-  min-width: var(--tap);
   min-height: var(--tap);
   margin: -12px 0;
   padding: 0;
@@ -38,6 +37,8 @@
   font-size: 13px;
 }
 
+/* A short amount ("0 km") still gets a 44px-wide target, without widening the text's own box. */
+.habit-progress.is-tappable::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: max(100%, var(--tap)); transform: translateX(-50%); }
 .habit-progress.is-tappable:hover { color: var(--text); }
 .habit-progress .ring { width: 18px; height: 18px; }
 

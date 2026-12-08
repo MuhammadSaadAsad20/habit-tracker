@@ -129,6 +129,8 @@
   transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur) var(--ease-out);
 }
 
+/* On a 375px phone a tile is about 40px wide; its target reaches into the 6px gaps to make 44. */
+.cal-day::before { content: ""; position: absolute; inset: 0 auto 0 50%; width: max(100%, var(--tap)); transform: translateX(-50%); }
 .cal-day:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--stroke-strong); }
 .cal-day:active:not(:disabled) { transform: scale(0.92); }
 .cal-number { font-size: var(--text-sm); font-weight: var(--weight-medium); line-height: 1; }

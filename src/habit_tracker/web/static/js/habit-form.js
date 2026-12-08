@@ -133,7 +133,7 @@
         if (state.measured && !state.unit) unitInput.focus();
       }}, el("span", {class: "switch-thumb"}));
     const unitInput = el("input", {class: "field-input", id: `${uid}-unit`, type: "text", maxlength: "30",
-      autocomplete: "off", autocapitalize: "off", enterkeyhint: "next", placeholder: "pages, km, glasses", value: state.unit});
+      autocomplete: "off", autocapitalize: "off", enterkeyhint: "next", placeholder: "pages, km", value: state.unit});
     const goalInput = el("input", {class: "field-input goal-input", id: `${uid}-goal`, type: "text", inputmode: "decimal",
       autocomplete: "off", enterkeyhint: "done", placeholder: "20", value: state.daily_goal});
     const goalUnit = el("span", {class: "goal-unit", "aria-hidden": "true"});
