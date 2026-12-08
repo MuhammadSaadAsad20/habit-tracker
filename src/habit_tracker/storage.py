@@ -166,6 +166,11 @@ class Storage:
         row = self._db.execute("SELECT id, name FROM habits WHERE id = ?", (habit_id,)).fetchone()
         return Habit(*row) if row else None
 
+    def created_on(self, habit_id: int) -> date:
+        """The Day the Habit was created."""
+        row = self._db.execute("SELECT created_day FROM habits WHERE id = ?", (habit_id,)).fetchone()
+        return date.fromisoformat(row[0])
+
     def habits(self) -> list[Habit]:
         rows = self._db.execute("SELECT id, name FROM habits ORDER BY id").fetchall()
         return [Habit(*row) for row in rows]

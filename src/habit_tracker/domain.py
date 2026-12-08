@@ -354,6 +354,44 @@ class Tracker:
             day -= timedelta(days=1)
         return streak
 
+    def current_streak(self, name: str, today: date) -> int:
+        """The Habit's Streak as the Daily Report gives it today: in Weeks for a Weekly target, else in Days."""
+        habit_id, _ = self._habit(name)
+        settings = self._storage.settings_on(habit_id, today)
+        if settings is None:
+            return 0
+        if settings.is_weekly:
+            return self._weekly_streak(habit_id, today)
+        return self._weekdays_streak(habit_id, today)
+
+    def best_streak(self, name: str, today: date) -> int:
+        """The longest Streak the Habit has had, up to today, by the same rules as the current one.
+
+        Walks forward from the Day it was created; a switch between Weekdays and a Weekly target
+        starts a new run, as it does for the current Streak."""
+        habit_id, _ = self._habit(name)
+        best = run = 0
+        weekly = None
+        day = self._storage.created_on(habit_id)
+        while day <= today:
+            settings = self._storage.settings_on(habit_id, day)
+            if settings.is_weekly != weekly:
+                run, weekly = 0, settings.is_weekly
+            if weekly and (day.weekday() == 6 or day == today):  # A Week's end, or this Week so far.
+                monday = day - timedelta(days=day.weekday())
+                if self._done_in_week(habit_id, day, week_of=monday) >= settings.weekly_target:
+                    run += 1
+                elif day != today and not self._week_is_partial(habit_id, monday, day):
+                    run = 0
+            elif not weekly and self._is_due(habit_id, day):
+                if self._is_done(habit_id, day):
+                    run += 1
+                elif day != today:
+                    run = 0
+            best = max(best, run)
+            day += timedelta(days=1)
+        return max(best, self.current_streak(name, today))
+
     def daily_report(self, day: date, today: date) -> DailyReport:
         _check_not_future(day, today)
         report = DailyReport(day, due=[], not_due=[])
