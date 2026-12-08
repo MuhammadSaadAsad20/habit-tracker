@@ -165,6 +165,8 @@ def _dispatch(request: Request, context: Context) -> Reply:
 def _static_files(folder, prefix: str = "/") -> dict:
     """Every file under `folder`, keyed by its URL path, with its content type: the only files ever served."""
     files = {}
+    if not folder.is_dir():  # The published site's zip has no static files: the browser has the page.
+        return files
     for entry in folder.iterdir():
         if entry.is_dir():
             files.update(_static_files(entry, f"{prefix}{entry.name}/"))

@@ -9,6 +9,7 @@ from fnmatch import fnmatchcase
 from html.parser import HTMLParser
 from importlib import resources
 from pathlib import Path
+from urllib.parse import urljoin
 
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 STATIC = Path(__file__).resolve().parents[1] / "src" / "habit_tracker" / "web" / "static"
@@ -42,10 +43,12 @@ def _page_files() -> list[str]:
     page = _References()
     page.feed(static.joinpath("index.html").read_text(encoding="utf-8"))
     manifest = json.loads(static.joinpath("manifest.webmanifest").read_text(encoding="utf-8"))
-    styles = [ref for ref in page.found if ref.endswith(".css")]
-    from_css = [url for css in styles
-                for url in re.findall(r"url\(\s*[\"']?(/[^\"')#]+)", static.joinpath(css.lstrip("/")).read_text(encoding="utf-8"))]
-    paths = ["/index.html", *page.found, *from_css, *(icon["src"] for icon in manifest["icons"])]
+    refs = [urljoin("/", ref) for ref in page.found]
+    styles = [ref for ref in refs if ref.endswith(".css")]
+    from_css = [urljoin(css, url) for css in styles
+                for url in re.findall(r"url\(\s*[\"']?([^\"')#]+)", static.joinpath(css.lstrip("/")).read_text(encoding="utf-8"))]
+    icons = [urljoin("/manifest.webmanifest", icon["src"]) for icon in manifest["icons"]]
+    paths = ["/index.html", *refs, *from_css, *icons]
     return sorted({f"static{path}" for path in paths})
 
 

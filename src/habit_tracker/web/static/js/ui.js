@@ -25,7 +25,7 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const SPRITE = "/icons/sprite.svg";
+  const SPRITE = "icons/sprite.svg";
   const HEX = /^#[0-9A-Fa-f]{6}$/;
 
   function el(tag, attrs = {}, ...children) {

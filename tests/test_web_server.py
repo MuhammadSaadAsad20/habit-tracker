@@ -2,6 +2,7 @@
 
 import json
 import re
+from urllib.parse import urljoin
 from html.parser import HTMLParser
 
 from web_helpers import clock, db_path, web  # noqa: F401  (pytest fixtures)
@@ -29,10 +30,11 @@ class References(HTMLParser):
                 self.found.append(value.split("#")[0])
 
 
-def _references(html: str) -> list[str]:
+def _references(html: str, base: str = "/") -> list[str]:
+    """The page's references, resolved against `base` as a browser does (the page uses relative URLs)."""
     parser = References()
     parser.feed(html)
-    return parser.found
+    return [urljoin(base, ref) for ref in parser.found]
 
 
 def test_the_root_serves_the_page(web):
@@ -48,7 +50,7 @@ def _stylesheet_references(web, references: list[str]) -> list[str]:
     found = []
     for ref in references:
         if ref.endswith(".css"):
-            found += re.findall(r"url\(\s*[\"']?(/[^\"')#]+)", web.get(ref).text)
+            found += [urljoin(ref, url) for url in re.findall(r"url\(\s*[\"']?([^\"')#]+)", web.get(ref).text)]
     return found
 
 
@@ -72,9 +74,9 @@ def test_the_manifest_lets_a_phone_add_the_app_to_its_home_screen(web):
     manifest = json.loads(web.get("/" + manifest_ref.lstrip("/")).body)
 
     assert manifest["display"] == "standalone"
-    assert manifest["start_url"] == "/"
+    assert urljoin(manifest_ref, manifest["start_url"]) == "/"
     for icon in manifest["icons"]:
-        response = web.get("/" + icon["src"].lstrip("/"))
+        response = web.get(urljoin(manifest_ref, icon["src"]))
         assert response.status == 200, icon["src"]
         assert response.headers["content-type"] == icon["type"]
 
@@ -100,7 +102,7 @@ def test_a_home_screen_install_is_dark_from_launch(web):
 
 def test_each_png_icon_is_the_size_it_claims(web):
     manifest = json.loads(web.get("/manifest.webmanifest").body)
-    claimed = {icon["src"]: icon["sizes"] for icon in manifest["icons"] if icon["type"] == "image/png"}
+    claimed = {urljoin("/manifest.webmanifest", icon["src"]): icon["sizes"] for icon in manifest["icons"] if icon["type"] == "image/png"}
     claimed["/icons/icon-180.png"] = "180x180"  # The apple-touch-icon.
 
     for src, sizes in claimed.items():
@@ -129,3 +131,17 @@ def test_a_known_api_path_with_the_wrong_method_is_refused(web):
 
     assert response.status == 405
     assert "error" in response.json
+
+
+def test_the_page_uses_only_relative_urls_so_it_works_under_any_path(web):
+    """GitHub Pages serves the site at /habit-tracker/, not at /."""
+    html = web.get("/").text
+    raw = re.findall(r'(?:href|src)="([^"]*)"', html)
+    styles = "".join(web.get(ref).text for ref in _references(html) if ref.endswith(".css"))
+    manifest = json.loads(web.get("/manifest.webmanifest").body)
+
+    assert not [ref for ref in raw if ref.startswith("/")]
+    assert not re.findall(r"url\(\s*[\"']?/", styles)
+    assert not [url for url in [manifest["start_url"], manifest["scope"], *(i["src"] for i in manifest["icons"])]
+                if url.startswith("/")]
+    assert '"/icons/' not in web.get("/js/ui.js").text
